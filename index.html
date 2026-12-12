@@ -204,7 +204,7 @@ body.solo #board .pc.b{transform:none}
 
 <script>
 {
-const RELEASE='2026-12-12.4'; // keep in step with RELEASE in sw.js
+const RELEASE='2026-12-12.5'; // keep in step with RELEASE in sw.js
 const G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟\uFE0E'},V={P:1,N:3,B:3,R:5,Q:9,K:0},KEY='ffchess1';
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]],BD=[[-1,-1],[-1,1],[1,-1],[1,1]];
 const on=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
@@ -266,9 +266,9 @@ function status(S){const o=S.t==='w'?'b':'w',check=attacked(S.b,S.b.indexOf(S.t+
 
 let start={b:STD,t:'w'},S=fresh(),hist=[],log=[],sel=null,moves=[],st=status(S),ended=null;
 let mode='play',tool='mv',sb=null,stt='w',msel=null,msg='';
-let cfg={face:true,hints:true,vib:true,eval:false,board:'walnut'};
+let cfg={face:true,hints:true,vib:true,snd:true,eval:false,board:'walnut'};
 const TOOLS=['mv','wK','wQ','wR','wB','wN','wP','x','bK','bQ','bR','bB','bN','bP'],NM={K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'};
-const SETS=[['face','Face-to-face layout','Black’s side faces the far end of the table. Turn off to sit side by side.'],['hints','Show legal moves','Dots on the squares a piece can go to'],['vib','Vibrate on move','Android, and iPhone with iOS 18 or later'],['eval','Evaluation bar','Stockfish shows who’s ahead, for both players to see']];
+const SETS=[['face','Face-to-face layout','Black’s side faces the far end of the table. Turn off to sit side by side.'],['hints','Show legal moves','Dots on the squares a piece can go to'],['snd','Move sounds','Quiet when the phone is on silent'],['vib','Vibrate on move','Android, and iPhone with iOS 18 or later'],['eval','Evaluation bar','Stockfish shows who’s ahead, for both players to see']];
 const BOARDS=[['walnut','Walnut','#ecd2a6','#a96a40'],['green','Green','#eeeed2','#769656'],['blue','Blue','#dee3e6','#7f9cb0']];
 const custom=()=>start.b.join()!==STD.join()||start.t!=='w';
 const bd=document.getElementById('board'),ov=document.getElementById('ov'),box=document.getElementById('box'),menu=document.getElementById('menu');
@@ -420,8 +420,30 @@ function render(){if(mode==='setup')return renderSetup();if(mode==='review')retu
  if(st.over)record();
  updateEval()}
 
-function doMove(m){hintKey=null;hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
+function doMove(m){const kind=m.cs?'castle':m.pr?'promote':(S.b[m.to]||m.ep)?'capture':'move';
+ hintKey=null;hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
+ sound(st.over?(st.win?'win':'draw'):st.check?'check':kind);
  if(cfg.vib)buzz()}
+// Sounds, made with Web Audio (no files, works offline). iPhones keep them quiet on silent.
+let AC=null,NOISE=null;
+function ac(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();
+  NOISE=AC.createBuffer(1,AC.sampleRate*.05,AC.sampleRate);const d=NOISE.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function env(t,g,dur){const v=AC.createGain();v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g,t+.004);v.gain.exponentialRampToValueAtTime(.0001,t+dur);v.connect(AC.destination);return v}
+function knock(t,f=1,g=.45){const o=AC.createOscillator();o.type='triangle';o.frequency.setValueAtTime(400*f,t);o.frequency.exponentialRampToValueAtTime(150*f,t+.07);
+ o.connect(env(t,g,.11));o.start(t);o.stop(t+.12);
+ const n=AC.createBufferSource(),bp=AC.createBiquadFilter();n.buffer=NOISE;bp.type='bandpass';bp.frequency.value=2400*f;bp.Q.value=1.4;
+ n.connect(bp).connect(env(t,g*.7,.035));n.start(t);n.stop(t+.04)}
+function tone(t,fr,dur,g){const o=AC.createOscillator();o.type='sine';o.frequency.value=fr;o.connect(env(t,g,dur));o.start(t);o.stop(t+dur+.02)}
+function sound(kind){if(!cfg.snd||!ac())return;const t=AC.currentTime+.01;
+ if(kind==='move')knock(t);
+ else if(kind==='capture'){knock(t,1.3,.6);knock(t+.03,.8,.4)}
+ else if(kind==='castle'){knock(t);knock(t+.1,1.12)}
+ else if(kind==='promote'){knock(t);tone(t+.06,1319,.2,.1);tone(t+.13,1760,.25,.08)}
+ else if(kind==='check'){knock(t,1.1);tone(t+.04,988,.16,.12);tone(t+.13,1319,.24,.1)}
+ else if(kind==='win')[523,659,784,1047].forEach((f,i)=>tone(t+i*.11,f,.7,.12));
+ else if(kind==='draw')[659,523].forEach((f,i)=>tone(t+i*.17,f,.55,.11))}
+const sanSound=x=>x.includes('#')?'win':x.includes('+')?'check':x.startsWith('O-O')?'castle':x.includes('=')?'promote':x.includes('x')?'capture':'move';
 // Haptics. Android: the Vibration API. iPhone/iPad: Safari has no Vibration API, but on
 // iOS 18+ flipping a switch-style checkbox gives a system haptic tick, so a hidden one is
 // flipped instead. Needs a tap in progress (every move is one) and System Haptics turned on.
@@ -436,7 +458,7 @@ function close(){ov.hidden=true;box.onclick=null}
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 
 const NAME={w:'White',b:'Black'};
-function end(r){ended={...r,n:log.length};sel=null;moves=[];save();render()}
+function end(r){ended={...r,n:log.length};sel=null;moves=[];save();render();sound(r.win?'win':'draw')}
 function options(c){const o=c==='w'?'b':'w';
  dialog(c,`<h2>Options</h2><div class="opts">${st.over||!log.length?'':'<button data-v="save">Save game</button>'}${st.over?'':'<button data-v="draw">Offer draw</button><button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">${!st.over&&log.length?'Save &amp; exit to menu':'Back to menu'}</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
   if(v==='draw')dialog(o,`<h2>${NAME[c]} offers a draw</h2><div class="btns"><button data-v="n">Decline</button><button data-v="y" class="hot">Accept draw</button></div>`,a=>{if(a==='y')end({over:'draw',why:'By agreement'})});
@@ -464,7 +486,7 @@ bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hid
 
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(b.dataset.t){tool=b.dataset.t;msel=null;msg='';return render()}
- if(rv&&/^r[-+09]$/.test(a)){const n=rv.P.length-1;rv.k=a==='r0'?0:a==='r9'?n:Math.max(0,Math.min(n,rv.k+(a==='r+'?1:-1)));return render()}
+ if(rv&&/^r[-+09]$/.test(a)){const n=rv.P.length-1;const was=rv.k;rv.k=a==='r0'?0:a==='r9'?n:Math.max(0,Math.min(n,rv.k+(a==='r+'?1:-1)));render();if(rv.k===was+1)sound(sanSound(rv.sans[was]));return}
  if(a==='rexp'){const T=rv.P[rv.k];closeReview(false);return explore(T)}
  if(a==='rclose')return closeReview();
  if(a==='resume')return resume(rv.g);
@@ -483,7 +505,7 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
 
 const home=document.getElementById('home'),sets=document.getElementById('sets'),gamesEl=document.getElementById('games');
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('input',e=>{if(rv&&e.target.classList.contains('rng')){rv.k=+e.target.value;render()}});
-document.addEventListener('keydown',e=>{if(!rv||!menu.hidden||!ov.hidden)return;const n=rv.P.length-1,k={ArrowLeft:rv.k-1,ArrowRight:rv.k+1,Home:0,End:n}[e.key];if(k===undefined)return;e.preventDefault();rv.k=Math.max(0,Math.min(n,k));render()});
+document.addEventListener('keydown',e=>{if(!rv||!menu.hidden||!ov.hidden)return;const n=rv.P.length-1,k={ArrowLeft:rv.k-1,ArrowRight:rv.k+1,Home:0,End:n}[e.key];if(k===undefined)return;e.preventDefault();const was=rv.k;rv.k=Math.max(0,Math.min(n,k));render();if(rv.k===was+1)sound(sanSound(rv.sans[was]))});
 const finCache=new Map();
 function finalBoard(g){if(Array.isArray(g.fin)&&g.fin.length===64)return g.fin;const k=g.id+':'+g.log.length;if(finCache.has(k))return finCache.get(k);
  let T=make(g.start.b,g.start.t);for(const[f,t,pr]of g.log){const m=legal(T,f).find(x=>x.to===t);if(!m)break;T=apply(T,{...m,promo:pr||undefined},false)}
@@ -508,7 +530,7 @@ function renderSets(){
  document.getElementById('tgs').innerHTML=SETS.map(([k,l,d])=>`<button class="tg" data-k="${k}" aria-pressed="${cfg[k]}"><span>${l}<small>${d}</small></span><i></i></button>`).join('');
  document.getElementById('sw').innerHTML=BOARDS.map(([k,l,a,b])=>`<button data-bt="${k}" class="${cfg.board===k?'act':''}" style="background:conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0) 0 0/50% 50%">${l}</button>`).join('')}
 menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;
- if(b.dataset.k){cfg[b.dataset.k]=!cfg[b.dataset.k];saveCfg();applyCfg();renderSets();return render()}
+ if(b.dataset.k){cfg[b.dataset.k]=!cfg[b.dataset.k];saveCfg();applyCfg();renderSets();if(b.dataset.k==='snd')sound('move');return render()}
  if(b.dataset.g)return openReview(b.dataset.g);
  if(b.dataset.x)return removeGame(b.dataset.x);
  if(b.dataset.bt){cfg.board=b.dataset.bt;saveCfg();applyCfg();renderSets();return}

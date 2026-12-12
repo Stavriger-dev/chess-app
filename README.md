@@ -12,6 +12,14 @@ which browsers won't start from a `file://` page. For example:
 then open http://localhost:8000. Any static host (GitHub Pages, Netlify, …) works;
 no special headers are needed.
 
+## Sounds and haptics
+
+Moves play short sounds made with Web Audio (move, capture, castle, promotion,
+check, and a chime when the game ends), also when stepping forward in a replay.
+They follow the phone's silent switch and can be turned off in Settings. Moves
+also vibrate on Android; on iPhone a system haptic tick is attempted (iOS 18+),
+which iOS may not allow — **Settings → Test vibration** checks it.
+
 ## Hints
 
 During a game, the player to move can tap **Hint** to see Stockfish's best move as
