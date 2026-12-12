@@ -95,7 +95,7 @@ body.su .st{font-size:15px;min-height:44px;display:flex;align-items:center;justi
  <div class="who"><span class="dot"></span>Black</div>
  <p class="st">Waiting…</p>
  <div class="cap"></div>
- <div class="btns play"><button data-a="undo">Undo</button><button data-a="setup">Set up</button><button data-a="menu">Menu</button><button data-a="new" class="hot">New game</button></div>
+ <div class="btns play"><button data-a="undo">Undo</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
 </section>
 
@@ -134,7 +134,7 @@ body.solo #board .pc.b{transform:none}
  <div class="who"><span class="dot"></span>White</div>
  <p class="st">Your move</p>
  <div class="cap"></div>
- <div class="btns play"><button data-a="undo">Undo</button><button data-a="setup">Set up</button><button data-a="menu">Menu</button><button data-a="new" class="hot">New game</button></div>
+ <div class="btns play"><button data-a="undo">Undo</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
 </section>
 </main>
@@ -144,6 +144,11 @@ body.solo #board .pc.b{transform:none}
 #box{background:#2d1e15;border:1px solid #6b4630;border-radius:18px;padding:20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);max-width:calc(100vw - 32px)}
 #box.flip{transform:rotate(180deg)}
 #box h2{margin:0 0 14px;font-size:20px}
+#box p{margin:-6px 0 14px;color:var(--mut)}
+.opts{display:flex;flex-direction:column;gap:8px;width:min(260px,calc(100vw - 72px))}
+.opts button{min-height:48px;border-radius:12px;border:1px solid rgba(245,232,214,.25);background:rgba(255,255,255,.07);font-size:16px;font-weight:600}
+.opts .warn{color:#ff9b85;border-color:rgba(255,155,133,.4)}
+.opts .ghost{background:none;border-color:transparent;color:var(--mut)}
 .pick{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
 .pick button{width:64px;height:64px;border-radius:12px;border:1px solid #6b4630;background:var(--lt);display:grid;place-items:center}
 .pick .pc{font-size:48px}
@@ -211,7 +216,7 @@ function status(S){const o=S.t==='w'?'b':'w',check=attacked(S.b,S.b.indexOf(S.t+
  if(S.reps[key(S)]>=3)return{over:'draw',why:'Repetition'};
  return{check}}
 
-let start={b:STD,t:'w'},S=fresh(),hist=[],log=[],sel=null,moves=[],st=status(S);
+let start={b:STD,t:'w'},S=fresh(),hist=[],log=[],sel=null,moves=[],st=status(S),ended=null;
 let mode='play',tool='mv',sb=null,stt='w',msel=null,msg='';
 let cfg={face:true,hints:true,vib:true,eval:false,board:'walnut'};
 const TOOLS=['mv','wK','wQ','wR','wB','wN','wP','x','bK','bQ','bR','bB','bN','bP'],NM={K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'};
@@ -233,12 +238,13 @@ function check(b,t){
  if(b.filter(p=>p==='wK').length!==1||b.filter(p=>p==='bK').length!==1)return'Each side needs exactly one king';
  const o=t==='w'?'b':'w';if(attacked(b,b.indexOf(o+'K'),t))return(o==='w'?'White':'Black')+' is in check, but it’s not their move';
  return''}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({start,log}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({start,log,ended}))}catch(e){}}
 function saveCfg(){try{localStorage.setItem(KEY+'cfg',JSON.stringify(cfg))}catch(e){}}
 function load(){try{const c=JSON.parse(localStorage.getItem(KEY+'cfg')||'null');if(c)cfg={...cfg,...c}}catch(e){}
  try{let d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;if(Array.isArray(d))d={log:d};
  if(d.start&&d.start.b&&d.start.b.length===64&&!check(d.start.b,d.start.t)){start=d.start;S=make(start.b,start.t)}
- for(const[f,t,pr]of d.log||[]){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr});log.push([f,t,pr])}}catch(e){}}
+ for(const[f,t,pr]of d.log||[]){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr});log.push([f,t,pr])}
+ if(d.ended&&d.ended.n===log.length)ended=d.ended}catch(e){}}
 
 // ---- Stockfish evaluation bar ----
 function fen(T){const rows=[];
@@ -280,7 +286,7 @@ function updateEval(){document.body.classList.toggle('ev',cfg.eval);
  if(!cfg.eval)return idle();
  if(mode!=='setup')setArrow(null);
  if(mode==='setup'){if(check(sb,stt)){idle();return showEval(null)}return ask(make(sb,stt))}
- if(st.over){idle();return showEval({done:st.over==='mate'?st.win:'draw'})}
+ if(st.over){idle();return showEval({done:st.win||'draw'})}
  ask(S)}
 
 function applyCfg(){document.body.classList.toggle('solo',!cfg.face);document.body.dataset.b=cfg.board}
@@ -294,22 +300,22 @@ function renderSetup(){document.body.classList.add('su');
   pl.querySelector('[data-a=side]').textContent=(stt==='w'?'White':'Black')+' to move'}
  updateEval()}
 
-function render(){if(mode==='setup')return renderSetup();document.body.classList.remove('su');st=status(S);
+function render(){if(mode==='setup')return renderSetup();document.body.classList.remove('su');st=ended||status(S);
  const kc=st.check?S.b.indexOf(S.t+'K'):-1,tg=new Map(cfg.hints?moves.map(m=>[m.to,m]):[]);
  sqs.forEach((el,i)=>{const p=S.b[i],m=tg.get(i);
   el.className=`sq ${shade(i)}`+(S.last&&S.last.includes(i)?' last':'')+(i===sel?' sel':'')+(m?(p||m.ep?' hit':' mv'):'')+(i===kc?' chk':'');
   el.innerHTML=p?glyph(p[0],p[1]):''});
  for(const c of'wb'){const o=c==='w'?'b':'w',pl=document.getElementById('p'+c),me=S.t===c;
   let t;if(st.over==='mate')t=st.win===c?'Checkmate — you win!':'Checkmate. Good game.';
+  else if(st.over==='resign')t=st.win===c?(c==='w'?'Black':'White')+' resigned — you win!':'You resigned';
   else if(st.over)t='Draw · '+st.why;
   else t=me?(st.check?'Check! Your move':'Your move'):'Waiting…';
   pl.querySelector('.st').textContent=t;
-  pl.classList.toggle('on',!st.over&&me||st.over==='mate'&&st.win===c);
+  pl.classList.toggle('on',!st.over&&me||st.win===c);
   const caps=S.cap[c].slice().sort((a,b)=>V[b]-V[a]),diff=caps.reduce((s,x)=>s+V[x],0)-S.cap[o].reduce((s,x)=>s+V[x],0);
   pl.querySelector('.cap').innerHTML=caps.map(x=>glyph(o,x)).join('')+(diff>0?`<em>+${diff}</em>`:'');
-  pl.querySelector('[data-a=undo]').disabled=!hist.length;
-  pl.querySelector('[data-a=new]').hidden=!st.over;
-  pl.querySelector('[data-a=setup]').hidden=!!st.over}
+  pl.querySelector('[data-a=undo]').disabled=!hist.length&&!ended;
+  pl.querySelector('[data-a=new]').hidden=!st.over}
  updateEval()}
 
 function doMove(m){hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
@@ -320,7 +326,15 @@ function dialog(c,html,onClick){box.className=c==='b'&&cfg.face?'flip':'';box.in
 function close(){ov.hidden=true;box.onclick=null}
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 
-function go(b,t){start={b:b.slice(),t};S=make(b,t);hist=[];log=[];sel=null;moves=[];mode='play';save();render()}
+const NAME={w:'White',b:'Black'};
+function end(r){ended={...r,n:log.length};sel=null;moves=[];save();render()}
+function options(c){const o=c==='w'?'b':'w';
+ dialog(c,`<h2>Options</h2><div class="opts">${st.over?'':'<button data-v="draw">Offer draw</button><button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">Main menu</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
+  if(v==='draw')dialog(o,`<h2>${NAME[c]} offers a draw</h2><div class="btns"><button data-v="n">Decline</button><button data-v="y" class="hot">Accept draw</button></div>`,a=>{if(a==='y')end({over:'draw',why:'By agreement'})});
+  if(v==='resign')dialog(c,`<h2>Resign this game?</h2><p>${NAME[o]} wins.</p><div class="btns"><button data-v="n">Keep playing</button><button data-v="y" class="hot">Resign</button></div>`,a=>{if(a==='y')end({over:'resign',win:o})});
+  if(v==='setup')explore();
+  if(v==='menu')showMenu()})}
+function go(b,t){start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
 function explore(){mode='setup';sb=S.b.slice();stt=S.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
 
 function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
@@ -339,10 +353,9 @@ bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hid
 
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(b.dataset.t){tool=b.dataset.t;msel=null;msg='';return render()}
- if(a==='undo'&&hist.length){S=hist.pop();log.pop();sel=null;moves=[];save();render()}
+ if(a==='undo'){if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
+ if(a==='opts')options(pl.dataset.c);
  if(a==='eval'){cfg.eval=!cfg.eval;saveCfg();return render()}
- if(a==='setup')explore();
- if(a==='menu')showMenu();
  if(a==='clear'){sb=Array(64).fill(null);sb[60]='wK';sb[4]='bK';msel=null;msg='Cleared. Kings stay';render()}
  if(a==='std'){sb=STD.slice();stt='w';msel=null;msg='';render()}
  if(a==='side'){stt=stt==='w'?'b':'w';msg='';render()}
