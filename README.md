@@ -19,6 +19,10 @@ device, up to 200 games. **Menu → Past games** lists them; open one to step th
 it move by move, with the evaluation bar and best-move arrow, or explore from any
 position.
 
+To keep an unfinished game, use **Options → Save game**. It shows in Past games as
+"Unfinished" with a **Resume** button; saving again, or finishing it later, updates
+the same entry.
+
 ## Evaluation bar
 
 Turn it on with the round button beside each player's panel (next to the bar), or in **Settings → Evaluation bar**. It uses Stockfish 19 (lite,
