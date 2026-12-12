@@ -34,6 +34,17 @@ time with **Options → Save game**. It shows in Saved games as
 "Unfinished" with a **Resume** button; saving again, or finishing it later, updates
 the same entry.
 
+## Install and offline play
+
+The site is a progressive web app. On Android (Chrome), **Menu → Install app** adds
+it to the home screen; on iPhone/iPad, open it in Safari and use **Share → Add to
+Home Screen**. It then opens full-screen and works without internet, engine
+included.
+
+`sw.js` caches every file. The page itself is fetched fresh whenever there is a
+connection, so updates appear by themselves; when the engine, font or icons change,
+bump `VERSION` in `sw.js` so installed copies download the new files.
+
 ## Evaluation bar
 
 Turn it on with the round button beside each player's panel (next to the bar), or in **Settings → Evaluation bar**. It uses Stockfish 19 (lite,

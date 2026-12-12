@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1e140f">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="F2F Chess">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Face-to-face chess</title>
 <meta name="claude:search" content="A two-player chess board for one phone lying flat on a table between two people. The bottom half faces White and the top half is flipped to face Black, so each player sees their own pieces, turn and captures the right way up. It opens on a menu with new game, an explorer mode for placing pieces freely to try puzzles or ideas, and settings for layout, move hints, vibration and board colours. Like a pass-and-play or tabletop chess app on a walnut board.">
 <style>
@@ -20,7 +28,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style></head><body data-b="walnut">
 
 <style>
-#menu{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 60% at 50% 35%,#4a3122,var(--bg));display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 20px;overflow-y:auto}
+#menu{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 60% at 50% 35%,#4a3122,var(--bg));display:flex;flex-direction:column;align-items:center;gap:18px;padding:max(28px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));overflow-y:auto}
 #menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
 #menu.lst .hero,#menu.lst h1{display:none}
 #games{width:min(100%,760px);display:flex;flex-direction:column;gap:14px}
@@ -65,6 +73,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <button data-m="explore">Explorer</button>
   <button data-m="games">Saved games</button>
   <button data-m="settings">Settings</button>
+  <button data-m="install" hidden>Install app</button>
  </div>
  <div id="games" hidden>
   <div class="ghead"><button class="rnd" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Saved games</h2></div>
@@ -504,7 +513,20 @@ menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(m==='settings'){renderSets();home.hidden=true;sets.hidden=false}
  if(m==='back'){showMenu()}});
 
-load();applyCfg();render();showMenu();
+// ---- install & offline ----
+let installEvt=null;
+const inFrame=(()=>{try{return window.top!==window}catch(e){return true}})();
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installBtn(){home.querySelector('[data-m=install]').hidden=inFrame||standalone()||!(installEvt||isIOS)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;installBtn()});
+addEventListener('appinstalled',()=>{installEvt=null;installBtn();toast('Installed. Open it from your home screen')});
+menu.addEventListener('click',async e=>{if(!e.target.closest('[data-m=install]'))return;
+ if(installEvt){const ev=installEvt;installEvt=null;ev.prompt();try{await ev.userChoice}catch(err){}installBtn();return}
+ dialog('w','<h2>Install on iPhone or iPad</h2><p>In Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen and works offline.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})});
+if('serviceWorker'in navigator&&!inFrame&&location.protocol!=='file:')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+load();applyCfg();render();showMenu();installBtn();
 }
 </script>
 </body></html>
