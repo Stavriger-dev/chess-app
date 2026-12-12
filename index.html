@@ -80,7 +80,8 @@ body.solo #pb{transform:none}
 .evt[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}.evt[aria-pressed=true] i{border-color:#2a1a0e}
 .setup{display:none;flex-direction:column;align-items:center;gap:8px}
 body.su .setup{display:flex}body.su .play,body.su .cap,body.su .who{display:none}
-body.su .st{font-size:15px}
+body.su .st{font-size:15px;min-height:44px;display:flex;align-items:center;justify-content:center}
+.pl .st{padding-inline:50px}
 .pal{display:grid;grid-template-columns:repeat(7,minmax(0,42px));gap:5px}
 .pal button{height:42px;border-radius:10px;border:1px solid rgba(0,0,0,.3);background:var(--lt);display:grid;place-items:center;padding:0}
 .pal .pc{font-size:32px}
@@ -121,6 +122,8 @@ body.solo #ebar .eb{transform:none}
 .hit::after{content:'';position:absolute;inset:5%;border-radius:50%;border:calc(var(--s)/80) solid rgba(35,20,10,.38)}
 .chk{background-image:radial-gradient(circle,rgba(255,70,45,.95),rgba(215,35,20,.65) 45%,transparent 72%)}
 #board .pc{font-size:calc(var(--s)/8*.82)}
+#board{position:relative}
+#arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;fill:#2f9e44;stroke:#2f9e44;opacity:.85}
 #board .pc.b{transform:rotate(180deg)}
 body.solo #board .pc.b{transform:none}
 </style>
@@ -219,6 +222,11 @@ const bd=document.getElementById('board'),ov=document.getElementById('ov'),box=d
 const shade=i=>((i>>3)+(i&7))%2?'d':'l';
 bd.innerHTML=Array.from({length:64},(_,i)=>`<div class="sq ${shade(i)}" data-i="${i}"></div>`).join('');
 const sqs=[...bd.children];
+bd.insertAdjacentHTML('beforeend','<svg id="arrow" viewBox="0 0 8 8" aria-hidden="true"><defs><marker id="ah" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0,0L4,2L0,4z" stroke="none"/></marker></defs><g></g></svg>');
+const arrowG=bd.querySelector('#arrow g');
+function setArrow(mv){if(!mv||mv.length<4){arrowG.innerHTML='';return}
+ const x1=mv.charCodeAt(0)-96.5,y1=8.5-mv[1],x2=mv.charCodeAt(2)-96.5,y2=8.5-mv[3],d=Math.hypot(x2-x1,y2-y1),k=(d-.22)/d;
+ arrowG.innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x1+(x2-x1)*k}" y2="${y1+(y2-y1)*k}" stroke-width=".2" stroke-linecap="round" marker-end="url(#ah)"/>`}
 const glyph=(c,t)=>`<span class="pc ${c}">${G[t]}</span>`;
 
 function check(b,t){
@@ -249,6 +257,7 @@ function engLine(l){
  if(!E.busy||E.stopping)return;
  const m=l.match(/^info .*?\bdepth (\d+)\b.*?\bscore (cp|mate) (-?\d+)/);if(!m)return;
  const d=+m[1];let v=+m[3];if(d&&d<6)return;
+ const pv=l.match(/ pv ([a-h][1-8][a-h][1-8])/);setArrow(mode==='setup'&&pv?pv[1]:null);
  if(m[2]==='mate'&&v===0)return showEval({done:E.t==='w'?'b':'w'});
  if(E.t==='b')v=-v;showEval(m[2]==='mate'?{mate:v}:{cp:v})}
 function kick(){if(!E.ready||E.busy||!E.want)return;
@@ -257,8 +266,8 @@ function kick(){if(!E.ready||E.busy||!E.want)return;
 function halt(){if(E.busy&&!E.stopping){E.stopping=true;E.w.postMessage('stop')}}
 function ask(T){if(!engine())return showEval(null);const f=fen(T);
  if(E.want?E.want[0]===f:E.cur===f)return;
- E.want=[f,T.t];halt();kick()}
-function idle(){E.want=null;E.cur=null;if(E.w)halt()}
+ setArrow(null);E.want=[f,T.t];halt();kick()}
+function idle(){setArrow(null);E.want=null;E.cur=null;if(E.w)halt()}
 function showEval(x){let pct=50,txt='';ebar.classList.toggle('off',!x);
  if(!x)ebar.setAttribute('aria-label','Evaluation unavailable');
  else{if(x.done){pct=x.done==='w'?100:x.done==='b'?0:50;txt=x.done==='w'?'1-0':x.done==='b'?'0-1':'½'}
@@ -269,6 +278,7 @@ function showEval(x){let pct=50,txt='';ebar.classList.toggle('off',!x);
 function updateEval(){document.body.classList.toggle('ev',cfg.eval);
  for(const b of document.querySelectorAll('.evt'))b.setAttribute('aria-pressed',cfg.eval);
  if(!cfg.eval)return idle();
+ if(mode!=='setup')setArrow(null);
  if(mode==='setup'){if(check(sb,stt)){idle();return showEval(null)}return ask(make(sb,stt))}
  if(st.over){idle();return showEval({done:st.over==='mate'?st.win:'draw'})}
  ask(S)}

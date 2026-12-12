@@ -16,7 +16,7 @@ no special headers are needed.
 
 Turn it on with the round button beside each player's panel (next to the bar), or in **Settings → Evaluation bar**. It uses Stockfish 19 (lite,
 single-threaded WASM build from [stockfish.js](https://github.com/nmrugg/stockfish.js)),
-bundled in `engine/`. It works in games and in Explorer.
+bundled in `engine/`. It works in games and in Explorer, where a green arrow also shows the engine's best move for the side to move.
 
 ## Licence note
 
