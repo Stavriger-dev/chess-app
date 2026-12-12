@@ -493,6 +493,7 @@ function showMenu(){const inGame=log.length>0||custom();
  home.querySelector('[data-m=new]').classList.toggle('hot',!inGame);
  home.querySelector('[data-m=cont]').textContent=st.over?'Back to board':'Continue game';
  home.querySelector('[data-m=games]').hidden=!getGames().length;
+ if(typeof swReload!=='undefined'&&swReload)return location.reload();
  menu.classList.remove('lst');home.hidden=false;sets.hidden=true;gamesEl.hidden=true;menu.hidden=false}
 function renderSets(){
  document.getElementById('tgs').innerHTML=SETS.map(([k,l,d])=>`<button class="tg" data-k="${k}" aria-pressed="${cfg[k]}"><span>${l}<small>${d}</small></span><i></i></button>`).join('');
@@ -521,7 +522,17 @@ addEventListener('appinstalled',()=>{installEvt=null;installBtn();toast('Install
 menu.addEventListener('click',async e=>{if(!e.target.closest('[data-m=install]'))return;
  if(installEvt){const ev=installEvt;installEvt=null;ev.prompt();try{await ev.userChoice}catch(err){}installBtn();return}
  dialog('w','<h2>Install on iPhone or iPad</h2><p>In Safari, tap the Share button, then <b>Add to Home Screen</b>. It opens full-screen and works offline.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})});
-if('serviceWorker'in navigator&&!inFrame&&location.protocol!=='file:')try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+// Updates: check when the app opens or comes back to the screen; when a new version
+// takes over, reload at a quiet moment (just opened, or on the menu), never mid-move.
+let swReload=false,shownAt=Date.now();
+function quietReload(){if(Date.now()-shownAt<8000||(!menu.hidden&&ov.hidden))location.reload();else swReload=true}
+if('serviceWorker'in navigator&&!inFrame&&location.protocol!=='file:')try{
+ const had=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){shownAt=Date.now();if(swReload)location.reload();else reg.update().catch(()=>{})}});
+ }).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)quietReload()});
+}catch(e){}
 
 load();applyCfg();render();showMenu();installBtn();
 }

@@ -1,13 +1,13 @@
 // Face-to-face chess — offline support.
-// The page is fetched fresh when online (so new versions show up by themselves) and
-// served from the cache when offline. Everything else is served from the cache first.
-// Bump VERSION when the engine, font or icons change, so phones fetch the new files.
+//
+// RELEASE changes with every deploy: that makes phones notice a new version, install it
+// and (from the page) reload at a quiet moment. VERSION names the cache of the big files;
+// bump it only when the engine, font or icons change, so they are downloaded again.
+const RELEASE = '2026-12-12.2';
 const VERSION = 'v1';
 const CACHE = 'ffchess-' + VERSION;
-const FILES = [
-  './',
-  'index.html',
-  'manifest.webmanifest',
+const PAGE = ['./', 'index.html', 'manifest.webmanifest'];   // re-fetched on every release
+const ASSETS = [                                              // kept until VERSION changes
   'engine/stockfish-19-lite-single.js',
   'engine/stockfish-19-lite-single.wasm',
   'fonts/sora-latin.woff2',
@@ -15,9 +15,17 @@ const FILES = [
   'icons/icon-512.png',
   'icons/apple-touch-icon.png'
 ];
+// 'no-cache' asks the server whether a file changed instead of trusting the browser's
+// copy (GitHub Pages lets browsers keep one for 10 minutes).
+const fresh = url => fetch(url, { cache: 'no-cache', credentials: 'same-origin' });
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.all(PAGE.map(async u => { const r = await fresh(u); if (r.ok) await c.put(u, r); }));
+    for (const u of ASSETS) if (!(await c.match(u))) await c.add(u);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
@@ -30,12 +38,12 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    // Network first, with a short timeout so a weak signal doesn't stall the start.
+    // The page: network first (with a short timeout for weak signal), cache when offline.
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
         const res = await Promise.race([
-          fetch(req),
+          fresh(req.url),
           new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 4000))
         ]);
         if (res.ok) cache.put('index.html', res.clone());

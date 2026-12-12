@@ -41,9 +41,11 @@ it to the home screen; on iPhone/iPad, open it in Safari and use **Share → Add
 Home Screen**. It then opens full-screen and works without internet, engine
 included.
 
-`sw.js` caches every file. The page itself is fetched fresh whenever there is a
-connection, so updates appear by themselves; when the engine, font or icons change,
-bump `VERSION` in `sw.js` so installed copies download the new files.
+`sw.js` caches every file. **On every release, change `RELEASE` in `sw.js`**: installed
+copies check for updates when opened or brought back to the screen, and reload into
+the new version at a quiet moment (just opened, or on the menu — never mid-game).
+When the engine, font or icons change, also bump `VERSION` so they are downloaded
+again.
 
 ## Evaluation bar
 
