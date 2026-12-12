@@ -59,6 +59,11 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .lbl{font-size:14px;color:var(--mut);margin:8px 0 0}
 .about{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--mut);text-align:center}
 .about a{color:var(--acc);font-weight:600;text-underline-offset:2px}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lv button{min-height:64px;border-radius:12px;border:1px solid rgba(245,232,214,.25);background:rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;font-size:15px;font-weight:700}
+.lv button small{font-size:13px;font-weight:400;color:var(--mut)}
+.lv .sd button,.lv.sd button{min-height:52px}
+.lv button.act{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
 .sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sw button{height:76px;border-radius:12px;border:2px solid rgba(245,232,214,.15);display:flex;align-items:flex-end;justify-content:center;padding:6px;font-size:13px;font-weight:700;color:#1b110c;text-shadow:0 0 6px rgba(255,255,255,.8)}
 .sw button.act{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
@@ -68,7 +73,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  <h1>Face-to-face chess</h1>
  <div id="home" class="mlist">
   <button data-m="cont" class="hot">Continue game</button>
-  <button data-m="new">New game</button>
+  <button data-m="new">New game · two players</button>
+  <button data-m="bots">Play the computer</button>
   <button data-m="restart">Restart puzzle position</button>
   <button data-m="explore">Explorer</button>
   <button data-m="games">Saved games</button>
@@ -78,6 +84,14 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
  <div id="games" hidden>
   <div class="ghead"><button class="rnd" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Saved games</h2></div>
   <div id="glist"></div>
+ </div>
+ <div id="bots" class="mlist" hidden>
+  <div class="ghead"><button class="rnd" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Play the computer</h2></div>
+  <p class="lbl">Level</p>
+  <div class="lv" id="lv"></div>
+  <p class="lbl">You play</p>
+  <div class="lv sd" id="sd"></div>
+  <button data-m="botgo" class="hot">Start game</button>
  </div>
  <div id="sets" class="mlist" hidden>
   <div id="tgs" class="mlist"></div>
@@ -113,6 +127,8 @@ body.solo #pb{transform:none}
 #pb .evt{left:auto;right:12px}body.solo #pb .evt{right:auto;left:12px}
 .evt i{width:10px;height:22px;border-radius:3px;border:1.5px solid var(--ink);background:linear-gradient(#1b110c 0 40%,#fffaf0 0)}
 .evt[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}.evt[aria-pressed=true] i{border-color:#2a1a0e}
+.botp .play,.botp .evt,body.rv .evt{display:none}
+body.flip #pw{order:-1}body.flip #pb{order:1}
 .setup{display:none;flex-direction:column;align-items:center;gap:8px}
 body.su .setup{display:flex}body.su .play,body.su .cap,body.su .who{display:none}
 body.su .st{font-size:15px;min-height:44px;display:flex;align-items:center;justify-content:center}
@@ -132,12 +148,12 @@ body.rv .review{display:flex}body.rv .play,body.rv .cap,body.rv .who{display:non
 <main id="app">
 <section class="pl" id="pb" data-c="b">
  <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
- <div class="who"><span class="dot"></span>Black</div>
+ <div class="who"><span class="dot"></span><span class="nm">Black</span></div>
  <p class="st">Waiting…</p>
  <div class="cap"></div>
  <div class="btns play"><button data-a="undo">Undo</button><button data-a="hint" aria-pressed="false">Hint</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="back">Menu</button><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White’s turn</button><button data-a="play" class="hot">Play</button></div></div>
- <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
+ <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button><button data-a="rhint" aria-pressed="false">Hint</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
 
 <style>
@@ -155,6 +171,8 @@ body.ev #ebar{display:block}
 #ebar .ew{bottom:5px;color:#1b110c}
 #ebar .eb{top:5px;color:#fffaf0;transform:rotate(180deg)}
 body.solo #ebar .eb{transform:none}
+body.flip #ebar{transform:rotate(180deg)}
+body.flip #ebar .ew,body.flip #ebar .eb{transform:rotate(180deg)}
 .sq{position:relative;display:grid;place-items:center;cursor:pointer}
 .l{background-color:var(--lt)}.d{background-color:var(--dk)}
 .last{box-shadow:inset 0 0 0 999px rgba(242,179,61,.38)}
@@ -167,17 +185,19 @@ body.solo #ebar .eb{transform:none}
 #arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;fill:#2f9e44;stroke:#2f9e44;opacity:.85}
 #board .pc.b{transform:rotate(180deg)}
 body.solo #board .pc.b{transform:none}
+body.flip #board{transform:rotate(180deg)}
+body.flip #board .pc,body.flip #board .pc.b{transform:rotate(180deg)}
 </style>
 <div id="wrap"><div id="bwrap"><div id="ebar" class="off" role="img" aria-label="Evaluation"><div class="fill"></div><span class="eb"></span><span class="ew"></span></div><div id="board" role="grid" aria-label="Chess board"></div></div></div>
 
 <section class="pl" id="pw" data-c="w">
  <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
- <div class="who"><span class="dot"></span>White</div>
+ <div class="who"><span class="dot"></span><span class="nm">White</span></div>
  <p class="st">Your move</p>
  <div class="cap"></div>
  <div class="btns play"><button data-a="undo">Undo</button><button data-a="hint" aria-pressed="false">Hint</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="back">Menu</button><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White’s turn</button><button data-a="play" class="hot">Play</button></div></div>
- <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
+ <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button><button data-a="rhint" aria-pressed="false">Hint</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
 </main>
 
@@ -204,7 +224,9 @@ body.solo #board .pc.b{transform:none}
 
 <script>
 {
-const RELEASE='2026-12-12.5'; // keep in step with RELEASE in sw.js
+const RELEASE='2026-12-12.6';
+// Computer levels: name, note, Stockfish Skill Level (0-20), search depth (0 = 1.5 s of thought).
+const LEVELS=[['Beginner','Learning',0,1],['Casual','Relaxed',3,2],['Club','Club player',6,4],['Strong','Tough',10,7],['Expert','Very strong',15,12],['Master','Full strength',20,0]]; // keep in step with RELEASE in sw.js
 const G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟\uFE0E'},V={P:1,N:3,B:3,R:5,Q:9,K:0},KEY='ffchess1';
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]],BD=[[-1,-1],[-1,1],[1,-1],[1,1]];
 const on=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
@@ -266,7 +288,8 @@ function status(S){const o=S.t==='w'?'b':'w',check=attacked(S.b,S.b.indexOf(S.t+
 
 let start={b:STD,t:'w'},S=fresh(),hist=[],log=[],sel=null,moves=[],st=status(S),ended=null;
 let mode='play',tool='mv',sb=null,stt='w',msel=null,msg='';
-let cfg={face:true,hints:true,vib:true,snd:true,eval:false,board:'walnut'};
+let cfg={face:true,hints:true,vib:true,snd:true,eval:false,board:'walnut',botLvl:2,botSide:'w'};
+let bot=null,rvHint=false; // bot: {lvl, human:'w'|'b'} in a game against the computer
 const TOOLS=['mv','wK','wQ','wR','wB','wN','wP','x','bK','bQ','bR','bB','bN','bP'],NM={K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'};
 const SETS=[['face','Face-to-face layout','Black’s side faces the far end of the table. Turn off to sit side by side.'],['hints','Show legal moves','Dots on the squares a piece can go to'],['snd','Move sounds','Quiet when the phone is on silent'],['vib','Vibrate on move','Android, and iPhone with iOS 18 or later'],['eval','Evaluation bar','Stockfish shows who’s ahead, for both players to see']];
 const BOARDS=[['walnut','Walnut','#ecd2a6','#a96a40'],['green','Green','#eeeed2','#769656'],['blue','Blue','#dee3e6','#7f9cb0']];
@@ -286,12 +309,12 @@ function check(b,t){
  if(b.filter(p=>p==='wK').length!==1||b.filter(p=>p==='bK').length!==1)return'Each side needs exactly one king';
  const o=t==='w'?'b':'w';if(attacked(b,b.indexOf(o+'K'),t))return(o==='w'?'White':'Black')+' is in check, but it’s not their move';
  return''}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({start,log,ended,id:gid}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({start,log,ended,id:gid,bot}))}catch(e){}}
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let gid=newId(),rv=null;
 function getGames(){try{const g=JSON.parse(localStorage.getItem(KEY+'games')||'[]');return Array.isArray(g)?g:[]}catch(e){return[]}}
 function putGames(g){try{localStorage.setItem(KEY+'games',JSON.stringify(g))}catch(e){}}
-function saveGame(){let gs=getGames();if(gs.some(g=>g.id===gid&&g.res.over))gid=newId();gs=gs.filter(g=>g.id!==gid);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),fin:S.b.slice(),res:{over:null}});putGames(gs.slice(0,200))}
+function saveGame(){let gs=getGames();if(gs.some(g=>g.id===gid&&g.res.over))gid=newId();gs=gs.filter(g=>g.id!==gid);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),fin:S.b.slice(),res:{over:null},bot});putGames(gs.slice(0,200))}
 // Before a game in progress is left or replaced, keep it in Saved games. Skipped when it was finished,
 // then only taken back with Undo and no new moves made: the finished record already holds it.
 function autoSave(){if(!log.length||(ended||status(S)).over)return false;const old=getGames().find(g=>g.id===gid);
@@ -301,13 +324,17 @@ let toastT;function toast(t,undo){const el=document.getElementById('toast');el.t
  if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{el.hidden=true;undo()};el.append(b)}
  el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,undo?5000:2600)}
 function resume(g){if(gid===g.id&&log.length){rv=null;mode='play';return render()} // already the game on the board
- go(g.start.b,g.start.t);gid=g.id;
+ go(g.start.b,g.start.t,g.bot&&LEVELS[g.bot.lvl]?g.bot:null);gid=g.id;
  for(const[f,t,pr]of g.log){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr||undefined});log.push([f,t,pr])}
  rv=null;save();render()}
 function record(){if(!log.length||!st.over)return;const gs=getGames(),i=gs.findIndex(g=>g.id===gid),res={over:st.over,win:st.win||null,why:st.why||null};
  if(i>=0&&gs[i].log.length===log.length&&gs[i].res.over===res.over)return;
- if(i>=0)gs.splice(i,1);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),fin:S.b.slice(),res});putGames(gs.slice(0,200))}
-function gTitle(g){const r=g.res;if(!r.over)return'Unfinished · '+NAME[g.log.length%2?(g.start.t==='w'?'b':'w'):g.start.t]+' to move';
+ if(i>=0)gs.splice(i,1);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),fin:S.b.slice(),res,bot});putGames(gs.slice(0,200))}
+function gTitle(g){const r=g.res;
+ if(g.bot){const vs=' vs Computer ('+(LEVELS[g.bot.lvl]||['?'])[0]+')',turn=g.log.length%2?(g.start.t==='w'?'b':'w'):g.start.t;
+  if(!r.over)return'Unfinished · '+(turn===g.bot.human?'Your move':'Computer to move')+vs;
+  return r.over==='draw'?'Draw'+vs+' · '+r.why:(r.win===g.bot.human?'You won':'You lost')+vs}
+ if(!r.over)return'Unfinished · '+NAME[g.log.length%2?(g.start.t==='w'?'b':'w'):g.start.t]+' to move';
  return r.over==='mate'?NAME[r.win]+' won by checkmate':r.over==='resign'?NAME[r.win]+' won · '+NAME[r.win==='w'?'b':'w']+' resigned':'Draw · '+r.why}
 function san(T,m){const p=T.b[m.from],t=p[1],sq=i=>'abcdefgh'[i&7]+(8-(i>>3));let s;
  if(m.cs)s=m.cs>0?'O-O':'O-O-O';
@@ -320,7 +347,7 @@ function san(T,m){const p=T.b[m.from],t=p[1],sq=i=>'abcdefgh'[i&7]+(8-(i>>3));le
 function openReview(id){const g=getGames().find(x=>x.id===id);if(!g)return;
  let T=make(g.start.b,g.start.t);const P=[T],sans=[];
  for(const[f,t,pr]of g.log){const m=legal(T,f).find(x=>x.to===t);if(!m)break;const[x,N]=san(T,{...m,promo:pr||undefined});sans.push(x);P.push(T=N)}
- rv={g,P,sans,k:P.length-1};mode='review';sel=null;moves=[];menu.hidden=true;render()}
+ rv={g,P,sans,k:P.length-1};rvHint=false;mode='review';sel=null;moves=[];menu.hidden=true;render()}
 function closeReview(toList=true){rv=null;mode='play';render();if(toList)showGames()}
 function renderReview(){const b=document.body;b.classList.remove('su');b.classList.add('rv');
  const T=rv.P[rv.k],z=status(T),kc=z.check?T.b.indexOf(T.t+'K'):-1;st={};
@@ -330,6 +357,7 @@ function renderReview(){const b=document.body;b.classList.remove('su');b.classLi
  for(const c of'wb'){const pl=document.getElementById('p'+c);pl.classList.toggle('on',T.t===c&&!z.over);
   pl.querySelector('.st').textContent=mv;pl.querySelector('.rres').textContent=res;
   const r=pl.querySelector('.rng');r.max=rv.P.length-1;r.value=rv.k;
+  pl.querySelector('[data-a=rhint]').setAttribute('aria-pressed',rvHint);
   pl.querySelector('[data-a=resume]').hidden=!!rv.g.res.over;pl.querySelector('[data-a=rclose]').classList.toggle('hot',!!rv.g.res.over)}
  updateEval()}
 function saveCfg(){try{localStorage.setItem(KEY+'cfg',JSON.stringify(cfg))}catch(e){}}
@@ -337,7 +365,8 @@ function load(){try{const c=JSON.parse(localStorage.getItem(KEY+'cfg')||'null');
  try{let d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;if(Array.isArray(d))d={log:d};
  if(d.start&&d.start.b&&d.start.b.length===64&&!check(d.start.b,d.start.t)){start=d.start;S=make(start.b,start.t)}
  for(const[f,t,pr]of d.log||[]){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr});log.push([f,t,pr])}
- if(d.ended&&d.ended.n===log.length)ended=d.ended;if(d.id)gid=d.id}catch(e){}}
+ if(d.ended&&d.ended.n===log.length)ended=d.ended;if(d.id)gid=d.id;
+ if(d.bot&&LEVELS[d.bot.lvl]&&'wb'.includes(d.bot.human))bot=d.bot}catch(e){}}
 
 // ---- Stockfish evaluation bar ----
 function fen(T){const rows=[];
@@ -352,13 +381,15 @@ function engine(){if(E.w||E.err)return E.w;
  E.w.postMessage('uci');E.w.postMessage('isready');return E.w}
 function engLine(l){
  if(l==='readyok'){E.ready=true;return kick()}
- if(l.startsWith('bestmove')){const bm=l.split(' ')[1];if(!E.stopping&&/^[a-h][1-8][a-h][1-8]/.test(bm)){E.best=bm;E.done=true;if(hintOn()&&E.cur===hintKey)setArrow(bm)}
+ if(l.startsWith('bestmove')){const bm=l.split(' ')[1];if(!E.stopping&&/^[a-h][1-8][a-h][1-8]/.test(bm)){E.best=bm;E.done=true;if(hintOn()&&E.cur===hintKey||mode==='review'&&rvHint&&rv&&E.cur===fen(rv.P[rv.k]))setArrow(bm)}
   E.busy=E.stopping=false;return kick()}
  if(!E.busy||E.stopping)return;
  const m=l.match(/^info .*?\bdepth (\d+)\b.*?\bscore (cp|mate) (-?\d+)/);if(!m)return;
  const d=+m[1];let v=+m[3];if(d&&d<6)return;
  const pv=l.match(/ pv ([a-h][1-8][a-h][1-8])/);if(pv){E.best=pv[1];E.bd=d}
- if(mode!=='play')setArrow(pv?pv[1]:null);else if(pv&&d>=12&&hintOn()&&E.cur===hintKey)setArrow(pv[1]);
+ if(mode==='setup')setArrow(pv?pv[1]:null);
+ else if(mode==='review'){if(rvHint&&pv&&d>=10)setArrow(pv[1])}
+ else if(pv&&d>=12&&hintOn()&&E.cur===hintKey)setArrow(pv[1]);
  if(m[2]==='mate'&&v===0)return showEval({done:E.t==='w'?'b':'w'});
  if(E.t==='b')v=-v;showEval(m[2]==='mate'?{mate:v}:{cp:v})}
 function kick(){if(!E.ready||E.busy||!E.want)return;
@@ -378,18 +409,19 @@ function showEval(x){let pct=50,txt='';ebar.classList.toggle('off',!x);
  efill.style.height=pct+'%';ew.textContent=pct>=50?txt:'';eb.textContent=pct<50?txt:''}
 let hintKey=null;
 const hintOn=()=>mode==='play'&&!!hintKey&&!st.over&&hintKey===fen(S);
-function updateEval(){document.body.classList.toggle('ev',cfg.eval);
+function updateEval(){const evOn=cfg.eval||mode==='review';document.body.classList.toggle('ev',evOn);
  for(const b of document.querySelectorAll('.evt'))b.setAttribute('aria-pressed',cfg.eval);
- const h=hintOn();
- if(!cfg.eval&&!h)return idle();
+ const h=hintOn(),rh=mode==='review'&&rvHint;
+ if(!evOn&&!h)return idle();
  if(mode==='play'&&!h)setArrow(null);
- if(mode==='review'){const T=rv.P[rv.k],z=status(T);if(z.over){idle();return showEval({done:z.win||'draw'})}return ask(T)}
+ if(mode==='review'){if(!rh)setArrow(null);const T=rv.P[rv.k],z=status(T);if(z.over){idle();return showEval({done:z.win||'draw'})}
+  ask(T);if(rh&&E.cur===fen(T)&&E.best&&(E.bd>=10||E.done))setArrow(E.best);return}
  if(mode==='setup'){if(check(sb,stt)){idle();return showEval(null)}return ask(make(sb,stt))}
  if(st.over){idle();return showEval({done:st.win||'draw'})}
  ask(S);
  if(h){if(E.err||!E.w)return toast('The engine isn’t available here');if(E.cur===hintKey&&E.best&&(E.bd>=12||E.done))setArrow(E.best)}}
 
-function applyCfg(){document.body.classList.toggle('solo',!cfg.face);document.body.dataset.b=cfg.board}
+function applyCfg(){const b=document.body,vb=mode==='play'&&bot;b.classList.toggle('solo',!cfg.face||!!vb);b.classList.toggle('flip',!!(vb&&bot.human==='b'));b.dataset.b=cfg.board}
 
 function renderSetup(){document.body.classList.add('su');document.body.classList.remove('rv');
  sqs.forEach((el,i)=>{const p=sb[i];el.className=`sq ${shade(i)}`+(i===msel?' sel':'');el.innerHTML=p?glyph(p[0],p[1]):''});
@@ -400,13 +432,19 @@ function renderSetup(){document.body.classList.add('su');document.body.classList
   pl.querySelector('[data-a=side]').textContent=(stt==='w'?'White':'Black')+'’s turn'}
  updateEval()}
 
-function render(){if(mode==='setup')return renderSetup();if(mode==='review')return renderReview();document.body.classList.remove('su','rv');st=ended||status(S);
+function render(){applyCfg();if(mode==='setup')return renderSetup();if(mode==='review')return renderReview();document.body.classList.remove('su','rv');st=ended||status(S);
  const kc=st.check?S.b.indexOf(S.t+'K'):-1,tg=new Map(cfg.hints?moves.map(m=>[m.to,m]):[]);
  sqs.forEach((el,i)=>{const p=S.b[i],m=tg.get(i);
   el.className=`sq ${shade(i)}`+(S.last&&S.last.includes(i)?' last':'')+(i===sel?' sel':'')+(m?(p||m.ep?' hit':' mv'):'')+(i===kc?' chk':'');
   el.innerHTML=p?glyph(p[0],p[1]):''});
  for(const c of'wb'){const o=c==='w'?'b':'w',pl=document.getElementById('p'+c),me=S.t===c;
-  let t;if(st.over==='mate')t=st.win===c?'Checkmate — you win!':'Checkmate. Good game.';
+  const isBot=!!bot&&c!==bot.human;pl.classList.toggle('botp',isBot);
+  pl.querySelector('.nm').textContent=bot?(isBot?'Computer · '+LEVELS[bot.lvl][0]:'You'):NAME[c];
+  let t;
+  if(isBot)t=st.over?'Good game':me?'Thinking…':'Waiting…';
+  else if(bot&&st.over==='mate')t=st.win===c?'Checkmate — you win!':'Checkmate — the computer wins';
+  else if(bot&&!st.over&&!me)t='Computer is thinking…';
+  else if(st.over==='mate')t=st.win===c?'Checkmate — you win!':'Checkmate. Good game.';
   else if(st.over==='resign')t=st.win===c?(c==='w'?'Black':'White')+' resigned — you win!':'You resigned';
   else if(st.over)t='Draw · '+st.why;
   else t=me?(st.check?'Check! Your move':'Your move'):'Waiting…';
@@ -418,8 +456,27 @@ function render(){if(mode==='setup')return renderSetup();if(mode==='review')retu
   pl.querySelector('[data-a=new]').hidden=!st.over;
   const hb=pl.querySelector('[data-a=hint]');hb.hidden=!!st.over;hb.disabled=!me;hb.setAttribute('aria-pressed',me&&hintOn())}
  if(st.over)record();
- updateEval()}
+ updateEval();botGo()}
 
+const B={w:null,err:false,ready:false,busy:false,cur:null,t0:0,pend:null};
+const botTurn=()=>mode==='play'&&!!bot&&menu.hidden&&ov.hidden&&!st.over&&S.t!==bot.human;
+function botWorker(){if(B.w||B.err)return B.w;
+ try{B.w=new Worker('engine/stockfish-19-lite-single.js')}catch(e){B.err=true;toast('The computer can’t play here');return null}
+ B.w.onmessage=e=>botLine(String(e.data));B.w.onerror=()=>{B.err=true;B.w=null;toast('The computer can’t play here')};
+ B.w.postMessage('uci');B.w.postMessage('isready');return B.w}
+function botLine(l){if(l==='readyok'){B.ready=true;return botGo()}
+ if(!l.startsWith('bestmove'))return;
+ const f=B.cur,mv=l.split(' ')[1]||'';B.busy=false;B.cur=null;
+ if(f&&botTurn()&&fen(S)===f&&/^[a-h][1-8][a-h][1-8]/.test(mv)){
+  B.pend=f;setTimeout(()=>{B.pend=null;if(botTurn()&&fen(S)===f)playUci(mv);else botGo()},Math.max(0,550-(Date.now()-B.t0)))}
+ else botGo()}
+function botGo(){if(!botTurn())return botHalt();const f=fen(S);if(B.pend===f||B.cur===f)return;
+ if(!botWorker()||!B.ready)return;if(B.busy)return botHalt(); // its bestmove calls botGo again
+ const[, ,skill,depth]=LEVELS[bot.lvl];B.busy=true;B.cur=f;B.t0=Date.now();
+ B.w.postMessage('setoption name Skill Level value '+skill);B.w.postMessage('position fen '+f);B.w.postMessage(depth?'go depth '+depth:'go movetime 1500')}
+function botHalt(){if(B.busy&&B.cur){B.cur=null;B.w.postMessage('stop')}}
+function playUci(mv){const q=x=>(8-+x[1])*8+(x.charCodeAt(0)-97),m=legal(S,q(mv.slice(0,2))).find(x=>x.to===q(mv.slice(2,4)));
+ if(m)doMove(mv[4]?{...m,promo:mv[4].toUpperCase()}:m)}
 function doMove(m){const kind=m.cs?'castle':m.pr?'promote':(S.b[m.to]||m.ep)?'capture':'move';
  hintKey=null;hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
  sound(st.over?(st.win?'win':'draw'):st.check?'check':kind);
@@ -452,22 +509,22 @@ function tick(){const l=document.createElement('label'),i=document.createElement
  l.append(i);document.head.append(l);l.click();l.remove()}
 function buzz(){try{if(typeof navigator.vibrate==='function'&&navigator.vibrate(12))return;tick()}catch(e){}}
 
-function dialog(c,html,onClick){box.className=c==='b'&&cfg.face?'flip':'';box.innerHTML=html;ov.hidden=false;
+function dialog(c,html,onClick){box.className=c==='b'&&!document.body.classList.contains('solo')?'flip':'';box.innerHTML=html;ov.hidden=false;
  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;close();onClick(b.dataset.v)}}
-function close(){ov.hidden=true;box.onclick=null}
+function close(){ov.hidden=true;box.onclick=null;botGo()}
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 
 const NAME={w:'White',b:'Black'};
 function end(r){ended={...r,n:log.length};sel=null;moves=[];save();render();sound(r.win?'win':'draw')}
 function options(c){const o=c==='w'?'b':'w';
- dialog(c,`<h2>Options</h2><div class="opts">${st.over||!log.length?'':'<button data-v="save">Save game</button>'}${st.over?'':'<button data-v="draw">Offer draw</button><button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">${!st.over&&log.length?'Save &amp; exit to menu':'Back to menu'}</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
+ dialog(c,`<h2>Options</h2><div class="opts">${st.over||!log.length?'':'<button data-v="save">Save game</button>'}${st.over?'':(bot?'':'<button data-v="draw">Offer draw</button>')+'<button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">${!st.over&&log.length?'Save &amp; exit to menu':'Back to menu'}</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
   if(v==='draw')dialog(o,`<h2>${NAME[c]} offers a draw</h2><div class="btns"><button data-v="n">Decline</button><button data-v="y" class="hot">Accept draw</button></div>`,a=>{if(a==='y')end({over:'draw',why:'By agreement'})});
-  if(v==='resign')dialog(c,`<h2>Resign this game?</h2><p>${NAME[o]} wins.</p><div class="btns"><button data-v="n">Keep playing</button><button data-v="y" class="hot">Resign</button></div>`,a=>{if(a==='y')end({over:'resign',win:o})});
+  if(v==='resign')dialog(c,`<h2>Resign this game?</h2><p>${bot?'The computer':NAME[o]} wins.</p><div class="btns"><button data-v="n">Keep playing</button><button data-v="y" class="hot">Resign</button></div>`,a=>{if(a==='y')end({over:'resign',win:o})});
   if(v==='save'){saveGame();dialog(c,'<h2>Game saved</h2><p>Find it in Menu → Saved games. Keep playing, or resume it from there later.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})}
   if(v==='setup')explore();
   if(v==='menu')back()})}
 function back(){if(rv)return closeReview();if(mode!=='setup'&&autoSave())toast('Game saved to Saved games');showMenu()}
-function go(b,t){if(autoSave())toast('Unfinished game saved to Saved games');gid=newId();hintKey=null;start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
+function go(b,t,bt=null){if(autoSave())toast('Unfinished game saved to Saved games');botHalt();bot=bt;gid=newId();hintKey=null;start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
 function explore(T=S){mode='setup';sb=T.b.slice();stt=T.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
 
 function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
@@ -478,7 +535,7 @@ function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
  else{if(tool[1]==='K'){const k=sb.indexOf(tool);if(k>=0)sb[k]=null}sb[i]=tool}
  render()}
 
-bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hidden)return;const i=+el.dataset.i;if(mode==='setup')return setupClick(i);if(mode==='review'||st.over)return;const m=moves.find(x=>x.to===i);
+bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hidden)return;const i=+el.dataset.i;if(mode==='setup')return setupClick(i);if(mode==='review'||st.over||(bot&&S.t!==bot.human))return;const m=moves.find(x=>x.to===i);
  if(m){if(m.pr){const c=S.t;dialog(c,`<h2>Promote to</h2><div class="pick">${'QRBN'.split('').map(t=>`<button data-v="${t}" aria-label="${NM[t]}">${glyph(c,t)}</button>`).join('')}</div><div class="btns"><button data-v="x">Cancel</button></div>`,v=>{if(v!=='x')doMove({...m,promo:v})});return}
   return doMove(m)}
  if(S.b[i]&&S.b[i][0]===S.t&&i!==sel){sel=i;moves=legal(S,i)}else{sel=null;moves=[]}
@@ -486,6 +543,7 @@ bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hid
 
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(b.dataset.t){tool=b.dataset.t;msel=null;msg='';return render()}
+ if(a==='rhint'){rvHint=!rvHint;return render()}
  if(rv&&/^r[-+09]$/.test(a)){const n=rv.P.length-1;const was=rv.k;rv.k=a==='r0'?0:a==='r9'?n:Math.max(0,Math.min(n,rv.k+(a==='r+'?1:-1)));render();if(rv.k===was+1)sound(sanSound(rv.sans[was]));return}
  if(a==='rexp'){const T=rv.P[rv.k];closeReview(false);return explore(T)}
  if(a==='rclose')return closeReview();
@@ -493,17 +551,20 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
  if(a==='rdel')return dialog(pl.dataset.c,'<h2>Delete this game?</h2><div class="btns"><button data-v="n">Keep</button><button data-v="y" class="hot">Delete</button></div>',v=>{if(v==='y'){putGames(getGames().filter(g=>g.id!==rv.g.id));closeReview()}});
  if(a==='back')return back();
  if(a==='hint'){hintKey=hintOn()?null:fen(S);return render()}
- if(a==='undo'){hintKey=null;if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
+ if(a==='undo'){hintKey=null;if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop();if(bot)while(S.t!==bot.human&&hist.length){S=hist.pop();log.pop()}}else return;sel=null;moves=[];save();render()}
  if(a==='opts')options(pl.dataset.c);
  if(a==='eval'){cfg.eval=!cfg.eval;saveCfg();return render()}
  if(a==='clear'){sb=Array(64).fill(null);sb[60]='wK';sb[4]='bK';msel=null;msg='Cleared. Kings stay';render()}
  if(a==='std'){sb=STD.slice();stt='w';msel=null;msg='';render()}
  if(a==='side'){stt=stt==='w'?'b':'w';msg='';render()}
  if(a==='play'){const err=check(sb,stt);if(err){msg=err;return render()}go(sb,stt)}
- if(a==='new'){if(custom())return dialog(pl.dataset.c,`<h2>Play again</h2><div class="btns"><button data-v="s">Standard game</button><button class="hot" data-v="p">Restart position</button></div>`,v=>{if(v==='s')go(STD,'w');if(v==='p')go(start.b,start.t)});
+ if(a==='new'){if(bot)return go(STD,'w',{...bot});if(custom())return dialog(pl.dataset.c,`<h2>Play again</h2><div class="btns"><button data-v="s">Standard game</button><button class="hot" data-v="p">Restart position</button></div>`,v=>{if(v==='s')go(STD,'w');if(v==='p')go(start.b,start.t)});
   go(STD,'w')}});
 
-const home=document.getElementById('home'),sets=document.getElementById('sets'),gamesEl=document.getElementById('games');
+const home=document.getElementById('home'),sets=document.getElementById('sets'),gamesEl=document.getElementById('games'),botsEl=document.getElementById('bots');
+function showBots(){document.getElementById('lv').innerHTML=LEVELS.map(([n,d],i)=>`<button data-lv="${i}" class="${cfg.botLvl===i?'act':''}" aria-pressed="${cfg.botLvl===i}">${n}<small>${d}</small></button>`).join('');
+ document.getElementById('sd').innerHTML=[['w','White'],['r','Random'],['b','Black']].map(([k,n])=>`<button data-sd="${k}" class="${cfg.botSide===k?'act':''}" aria-pressed="${cfg.botSide===k}">${n}</button>`).join('');
+ menu.classList.add('lst');home.hidden=true;sets.hidden=true;gamesEl.hidden=true;botsEl.hidden=false;menu.hidden=false}
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('input',e=>{if(rv&&e.target.classList.contains('rng')){rv.k=+e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(!rv||!menu.hidden||!ov.hidden)return;const n=rv.P.length-1,k={ArrowLeft:rv.k-1,ArrowRight:rv.k+1,Home:0,End:n}[e.key];if(k===undefined)return;e.preventDefault();const was=rv.k;rv.k=Math.max(0,Math.min(n,k));render();if(rv.k===was+1)sound(sanSound(rv.sans[was]))});
 const finCache=new Map();
@@ -517,7 +578,7 @@ function removeGame(id){const gs=getGames(),i=gs.findIndex(g=>g.id===id);if(i<0)
  toast('Saved game removed',()=>{const a=getGames();if(!a.some(x=>x.id===g.id)){a.splice(Math.min(i,a.length),0,g);putGames(a)}if(!gamesEl.hidden)showGames()})}
 function showGames(){const gs=getGames(),open=gs.filter(g=>!g.res.over),done=gs.filter(g=>g.res.over),sec=(h,l)=>l.length?`<h3 class="gsec">${h}</h3><div class="ggrid">${l.map(card).join('')}</div>`:'';
  document.getElementById('glist').innerHTML=gs.length?sec('In progress',open)+sec('Finished',done):'<p class="lbl">No saved games yet.</p>';
- menu.classList.add('lst');home.hidden=true;sets.hidden=true;gamesEl.hidden=false;menu.hidden=false;menu.scrollTop=0}
+ menu.classList.add('lst');home.hidden=true;sets.hidden=true;botsEl.hidden=true;gamesEl.hidden=false;menu.hidden=false;menu.scrollTop=0}
 function showMenu(){const inGame=log.length>0||custom();
  home.querySelector('[data-m=cont]').hidden=!inGame||mode==='setup';
  home.querySelector('[data-m=restart]').hidden=!custom();
@@ -525,7 +586,7 @@ function showMenu(){const inGame=log.length>0||custom();
  home.querySelector('[data-m=cont]').textContent=st.over?'Back to board':'Continue game';
  home.querySelector('[data-m=games]').hidden=!getGames().length;
  if(typeof swReload!=='undefined'&&swReload)return location.reload();
- menu.classList.remove('lst');home.hidden=false;sets.hidden=true;gamesEl.hidden=true;menu.hidden=false}
+ menu.classList.remove('lst');home.hidden=false;sets.hidden=true;gamesEl.hidden=true;botsEl.hidden=true;menu.hidden=false;botHalt()}
 function renderSets(){
  document.getElementById('tgs').innerHTML=SETS.map(([k,l,d])=>`<button class="tg" data-k="${k}" aria-pressed="${cfg[k]}"><span>${l}<small>${d}</small></span><i></i></button>`).join('');
  document.getElementById('sw').innerHTML=BOARDS.map(([k,l,a,b])=>`<button data-bt="${k}" class="${cfg.board===k?'act':''}" style="background:conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0) 0 0/50% 50%">${l}</button>`).join('')}
@@ -535,8 +596,12 @@ menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(b.dataset.x)return removeGame(b.dataset.x);
  if(b.dataset.bt){cfg.board=b.dataset.bt;saveCfg();applyCfg();renderSets();return}
  if(m==='cont'){menu.hidden=true;render()}
- if(m==='new'){go(STD,'w');menu.hidden=true}
- if(m==='restart'){go(start.b,start.t);menu.hidden=true}
+ if(m==='new'){menu.hidden=true;go(STD,'w')}
+ if(m==='bots')showBots();
+ if(b.dataset.lv){cfg.botLvl=+b.dataset.lv;saveCfg();return showBots()}
+ if(b.dataset.sd){cfg.botSide=b.dataset.sd;saveCfg();return showBots()}
+ if(m==='botgo'){const human=cfg.botSide==='r'?(Math.random()<.5?'w':'b'):cfg.botSide;ac();menu.hidden=true;go(STD,'w',{lvl:cfg.botLvl,human})}
+ if(m==='restart'){menu.hidden=true;go(start.b,start.t)}
  if(m==='explore'){if(mode!=='setup')explore();menu.hidden=true}
  if(m==='games')showGames();
  if(m==='buzz')buzz();

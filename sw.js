@@ -3,7 +3,7 @@
 // RELEASE changes with every deploy: that makes phones notice a new version, install it
 // and (from the page) reload at a quiet moment. VERSION names the cache of the big files;
 // bump it only when the engine, font or icons change, so they are downloaded again.
-const RELEASE = '2026-12-12.5';
+const RELEASE = '2026-12-12.6';
 const VERSION = 'v1';
 const CACHE = 'ffchess-' + VERSION;
 const PAGE = ['./', 'index.html', 'manifest.webmanifest'];   // re-fetched on every release

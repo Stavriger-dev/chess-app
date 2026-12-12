@@ -20,6 +20,15 @@ They follow the phone's silent switch and can be turned off in Settings. Moves
 also vibrate on Android; on iPhone a system haptic tick is attempted (iOS 18+),
 which iOS may not allow — **Settings → Test vibration** checks it.
 
+## Playing the computer
+
+**Menu → Play the computer**: choose a level (Beginner, Casual, Club, Strong, Expert,
+Master) and your colour (White, Black or Random). The computer is a second Stockfish
+instance limited by its Skill Level and search depth; Master thinks 1.5 s a move at
+full strength. You sit at the bottom (the board turns when you play Black). Undo
+takes back your move and the computer's reply. Bot games are saved and resumed like
+any other.
+
 ## Hints
 
 During a game, the player to move can tap **Hint** to see Stockfish's best move as
@@ -30,8 +39,8 @@ made. Tap again to hide it.
 
 Every finished game (checkmate, draw, resignation, agreed draw) is saved on the
 device, up to 200 games. **Menu → Saved games** shows them as cards with a mini
-board of each game's current position and an × to remove one (with Undo). Open one
-to step through
+board of each game's current position and an × to remove one (with Undo). Open one to step
+through
 it move by move, with the evaluation bar and best-move arrow, or explore from any
 position.
 
