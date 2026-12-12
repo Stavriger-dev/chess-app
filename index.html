@@ -49,6 +49,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tg i::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
 .tg[aria-pressed=true] i{background:var(--acc)}.tg[aria-pressed=true] i::after{transform:translateX(20px)}
 .lbl{font-size:14px;color:var(--mut);margin:8px 0 0}
+.about{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--mut);text-align:center}
+.about a{color:var(--acc);font-weight:600;text-underline-offset:2px}
 .sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sw button{height:76px;border-radius:12px;border:2px solid rgba(245,232,214,.15);display:flex;align-items:flex-end;justify-content:center;padding:6px;font-size:13px;font-weight:700;color:#1b110c;text-shadow:0 0 6px rgba(255,255,255,.8)}
 .sw button.act{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
@@ -73,6 +75,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <p class="lbl">Board colours</p>
   <div class="sw" id="sw"></div>
   <button data-m="back" class="hot">Done</button>
+  <p class="about">Free software under the GNU GPL v3. <a href="https://github.com/Stavriger-dev/chess-app" target="_blank" rel="noopener">Source code</a><br>Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPL v3) · Font: Sora (SIL OFL 1.1)</p>
  </div>
 </div>
 

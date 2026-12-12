@@ -40,9 +40,14 @@ Turn it on with the round button beside each player's panel (next to the bar), o
 single-threaded WASM build from [stockfish.js](https://github.com/nmrugg/stockfish.js)),
 bundled in `engine/`. It works in games and in Explorer, where a green arrow also shows the engine's best move for the side to move.
 
-## Licence note
+## Licence
 
-The Sora font is bundled in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`).
+Face-to-face chess is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License, version 3 or (at your option)
+any later version. It comes with no warranty. See [`LICENSE`](LICENSE).
 
-Stockfish is GPL-3.0 (see `engine/COPYING.txt`). Distributing this app with the
-engine included means the app must be distributed under GPL-3.0-compatible terms.
+Bundled third-party files:
+
+- `engine/` — Stockfish 19 via [stockfish.js](https://github.com/nmrugg/stockfish.js),
+  GPL-3.0 (`engine/COPYING.txt`).
+- `fonts/` — Sora, SIL Open Font License 1.1 (`fonts/OFL.txt`).
