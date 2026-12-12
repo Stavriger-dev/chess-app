@@ -83,8 +83,9 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div id="tgs" class="mlist"></div>
   <p class="lbl">Board colours</p>
   <div class="sw" id="sw"></div>
+  <button data-m="buzz">Test vibration</button>
   <button data-m="back" class="hot">Done</button>
-  <p class="about">Free software under the GNU GPL v3. <a href="https://github.com/Stavriger-dev/chess-app" target="_blank" rel="noopener">Source code</a><br>Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPL v3) · Font: Sora (SIL OFL 1.1)</p>
+  <p class="about">Version <span id="ver"></span><br>Free software under the GNU GPL v3. <a href="https://github.com/Stavriger-dev/chess-app" target="_blank" rel="noopener">Source code</a><br>Engine: <a href="https://stockfishchess.org" target="_blank" rel="noopener">Stockfish</a> (GPL v3) · Font: Sora (SIL OFL 1.1)</p>
  </div>
 </div>
 
@@ -203,6 +204,7 @@ body.solo #board .pc.b{transform:none}
 
 <script>
 {
+const RELEASE='2026-12-12.4'; // keep in step with RELEASE in sw.js
 const G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟\uFE0E'},V={P:1,N:3,B:3,R:5,Q:9,K:0},KEY='ffchess1';
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]],BD=[[-1,-1],[-1,1],[1,-1],[1,1]];
 const on=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
@@ -423,10 +425,10 @@ function doMove(m){hintKey=null;hist.push(S);S=apply(S,m);log.push([m.from,m.to,
 // Haptics. Android: the Vibration API. iPhone/iPad: Safari has no Vibration API, but on
 // iOS 18+ flipping a switch-style checkbox gives a system haptic tick, so a hidden one is
 // flipped instead. Needs a tap in progress (every move is one) and System Haptics turned on.
-const tick=(()=>{const l=document.createElement('label');l.setAttribute('aria-hidden','true');
- l.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none';
- l.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.append(l);return l})();
-function buzz(){try{if(typeof navigator.vibrate==='function'&&navigator.vibrate(12))return;tick.click()}catch(e){}}
+function tick(){const l=document.createElement('label'),i=document.createElement('input');
+ l.setAttribute('aria-hidden','true');l.style.display='none';i.type='checkbox';i.setAttribute('switch','');
+ l.append(i);document.head.append(l);l.click();l.remove()}
+function buzz(){try{if(typeof navigator.vibrate==='function'&&navigator.vibrate(12))return;tick()}catch(e){}}
 
 function dialog(c,html,onClick){box.className=c==='b'&&cfg.face?'flip':'';box.innerHTML=html;ov.hidden=false;
  box.onclick=e=>{const b=e.target.closest('button');if(!b)return;close();onClick(b.dataset.v)}}
@@ -515,6 +517,7 @@ menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(m==='restart'){go(start.b,start.t);menu.hidden=true}
  if(m==='explore'){if(mode!=='setup')explore();menu.hidden=true}
  if(m==='games')showGames();
+ if(m==='buzz')buzz();
  if(m==='settings'){renderSets();home.hidden=true;sets.hidden=false}
  if(m==='back'){showMenu()}});
 
@@ -541,6 +544,7 @@ if('serviceWorker'in navigator&&!inFrame&&location.protocol!=='file:')try{
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)quietReload()});
 }catch(e){}
 
+document.getElementById('ver').textContent=RELEASE;
 load();applyCfg();render();showMenu();installBtn();
 }
 </script>
