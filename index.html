@@ -45,7 +45,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <button data-m="new">New game</button>
   <button data-m="restart">Restart puzzle position</button>
   <button data-m="explore">Explorer</button>
+  <button data-m="games">Past games</button>
   <button data-m="settings">Settings</button>
+ </div>
+ <div id="games" class="mlist" hidden>
+  <div id="glist" class="mlist"></div>
+  <button data-m="back" class="hot">Back</button>
  </div>
  <div id="sets" class="mlist" hidden>
   <div id="tgs" class="mlist"></div>
@@ -82,6 +87,11 @@ body.solo #pb{transform:none}
 body.su .setup{display:flex}body.su .play,body.su .cap,body.su .who{display:none}
 body.su .st{font-size:15px;min-height:44px;display:flex;align-items:center;justify-content:center}
 .pl .st{padding-inline:50px}
+.review{display:none;flex-direction:column;align-items:center;gap:8px;width:min(100%,360px)}
+body.rv .review{display:flex}body.rv .play,body.rv .cap,body.rv .who{display:none}
+.rres{margin:0;color:var(--mut);font-size:14px;font-weight:600}
+.rng{width:100%;height:28px;margin:0;accent-color:var(--acc)}
+.btns .nav{min-width:56px;padding:0;font-size:22px;line-height:1}
 .pal{display:grid;grid-template-columns:repeat(7,minmax(0,42px));gap:5px}
 .pal button{height:42px;border-radius:10px;border:1px solid rgba(0,0,0,.3);background:var(--lt);display:grid;place-items:center;padding:0}
 .pal .pc{font-size:32px}
@@ -97,6 +107,7 @@ body.su .st{font-size:15px;min-height:44px;display:flex;align-items:center;justi
  <div class="cap"></div>
  <div class="btns play"><button data-a="undo">Undo</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
+ <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
 
 <style>
@@ -136,6 +147,7 @@ body.solo #board .pc.b{transform:none}
  <div class="cap"></div>
  <div class="btns play"><button data-a="undo">Undo</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
+ <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
 </main>
 
@@ -238,13 +250,43 @@ function check(b,t){
  if(b.filter(p=>p==='wK').length!==1||b.filter(p=>p==='bK').length!==1)return'Each side needs exactly one king';
  const o=t==='w'?'b':'w';if(attacked(b,b.indexOf(o+'K'),t))return(o==='w'?'White':'Black')+' is in check, but it’s not their move';
  return''}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({start,log,ended}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({start,log,ended,id:gid}))}catch(e){}}
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let gid=newId(),rv=null;
+function getGames(){try{const g=JSON.parse(localStorage.getItem(KEY+'games')||'[]');return Array.isArray(g)?g:[]}catch(e){return[]}}
+function putGames(g){try{localStorage.setItem(KEY+'games',JSON.stringify(g))}catch(e){}}
+function record(){if(!log.length||!st.over)return;const gs=getGames(),i=gs.findIndex(g=>g.id===gid),res={over:st.over,win:st.win||null,why:st.why||null};
+ if(i>=0&&gs[i].log.length===log.length&&gs[i].res.over===res.over)return;
+ if(i>=0)gs.splice(i,1);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),res});putGames(gs.slice(0,200))}
+function gTitle(r){return r.over==='mate'?NAME[r.win]+' won by checkmate':r.over==='resign'?NAME[r.win]+' won · '+NAME[r.win==='w'?'b':'w']+' resigned':'Draw · '+r.why}
+function san(T,m){const p=T.b[m.from],t=p[1],sq=i=>'abcdefgh'[i&7]+(8-(i>>3));let s;
+ if(m.cs)s=m.cs>0?'O-O':'O-O-O';
+ else{const cap=T.b[m.to]||m.ep;
+  if(t==='P')s=(cap?'abcdefgh'[m.from&7]+'x':'')+sq(m.to)+(m.pr?'='+(m.promo||'Q'):'');
+  else{const o=[];for(let i=0;i<64;i++)if(i!==m.from&&T.b[i]===p&&legal(T,i).some(x=>x.to===m.to))o.push(i);
+   let d='';if(o.length){const sf=o.some(i=>(i&7)===(m.from&7)),sr=o.some(i=>(i>>3)===(m.from>>3));d=!sf?sq(m.from)[0]:!sr?sq(m.from)[1]:sq(m.from)}
+   s=t+d+(cap?'x':'')+sq(m.to)}}
+ const N=apply(T,m),z=status(N);return[s+(z.over==='mate'?'#':z.check?'+':''),N]}
+function openReview(id){const g=getGames().find(x=>x.id===id);if(!g)return;
+ let T=make(g.start.b,g.start.t);const P=[T],sans=[];
+ for(const[f,t,pr]of g.log){const m=legal(T,f).find(x=>x.to===t);if(!m)break;const[x,N]=san(T,{...m,promo:pr||undefined});sans.push(x);P.push(T=N)}
+ rv={g,P,sans,k:P.length-1};mode='review';sel=null;moves=[];menu.hidden=true;render()}
+function closeReview(toList=true){rv=null;mode='play';render();if(toList)showGames()}
+function renderReview(){const b=document.body;b.classList.remove('su');b.classList.add('rv');
+ const T=rv.P[rv.k],z=status(T),kc=z.check?T.b.indexOf(T.t+'K'):-1;st={};
+ sqs.forEach((el,i)=>{const p=T.b[i];el.className=`sq ${shade(i)}`+(T.last&&T.last.includes(i)?' last':'')+(i===kc?' chk':'');el.innerHTML=p?glyph(p[0],p[1]):''});
+ const j=rv.k-1,mv=j<0?'Start position':(Math.floor((j+(rv.g.start.t==='b'?1:0))/2)+1)+(rv.P[j].t==='w'?'. ':'… ')+rv.sans[j],
+  res=gTitle(rv.g.res)+' · '+new Date(rv.g.at).toLocaleDateString([],{day:'numeric',month:'short'});
+ for(const c of'wb'){const pl=document.getElementById('p'+c);pl.classList.toggle('on',T.t===c&&!z.over);
+  pl.querySelector('.st').textContent=mv;pl.querySelector('.rres').textContent=res;
+  const r=pl.querySelector('.rng');r.max=rv.P.length-1;r.value=rv.k}
+ updateEval()}
 function saveCfg(){try{localStorage.setItem(KEY+'cfg',JSON.stringify(cfg))}catch(e){}}
 function load(){try{const c=JSON.parse(localStorage.getItem(KEY+'cfg')||'null');if(c)cfg={...cfg,...c}}catch(e){}
  try{let d=JSON.parse(localStorage.getItem(KEY)||'null');if(!d)return;if(Array.isArray(d))d={log:d};
  if(d.start&&d.start.b&&d.start.b.length===64&&!check(d.start.b,d.start.t)){start=d.start;S=make(start.b,start.t)}
  for(const[f,t,pr]of d.log||[]){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr});log.push([f,t,pr])}
- if(d.ended&&d.ended.n===log.length)ended=d.ended}catch(e){}}
+ if(d.ended&&d.ended.n===log.length)ended=d.ended;if(d.id)gid=d.id}catch(e){}}
 
 // ---- Stockfish evaluation bar ----
 function fen(T){const rows=[];
@@ -263,7 +305,7 @@ function engLine(l){
  if(!E.busy||E.stopping)return;
  const m=l.match(/^info .*?\bdepth (\d+)\b.*?\bscore (cp|mate) (-?\d+)/);if(!m)return;
  const d=+m[1];let v=+m[3];if(d&&d<6)return;
- const pv=l.match(/ pv ([a-h][1-8][a-h][1-8])/);setArrow(mode==='setup'&&pv?pv[1]:null);
+ const pv=l.match(/ pv ([a-h][1-8][a-h][1-8])/);setArrow(mode!=='play'&&pv?pv[1]:null);
  if(m[2]==='mate'&&v===0)return showEval({done:E.t==='w'?'b':'w'});
  if(E.t==='b')v=-v;showEval(m[2]==='mate'?{mate:v}:{cp:v})}
 function kick(){if(!E.ready||E.busy||!E.want)return;
@@ -284,14 +326,15 @@ function showEval(x){let pct=50,txt='';ebar.classList.toggle('off',!x);
 function updateEval(){document.body.classList.toggle('ev',cfg.eval);
  for(const b of document.querySelectorAll('.evt'))b.setAttribute('aria-pressed',cfg.eval);
  if(!cfg.eval)return idle();
- if(mode!=='setup')setArrow(null);
+ if(mode==='play')setArrow(null);
+ if(mode==='review'){const T=rv.P[rv.k],z=status(T);if(z.over){idle();return showEval({done:z.win||'draw'})}return ask(T)}
  if(mode==='setup'){if(check(sb,stt)){idle();return showEval(null)}return ask(make(sb,stt))}
  if(st.over){idle();return showEval({done:st.win||'draw'})}
  ask(S)}
 
 function applyCfg(){document.body.classList.toggle('solo',!cfg.face);document.body.dataset.b=cfg.board}
 
-function renderSetup(){document.body.classList.add('su');
+function renderSetup(){document.body.classList.add('su');document.body.classList.remove('rv');
  sqs.forEach((el,i)=>{const p=sb[i];el.className=`sq ${shade(i)}`+(i===msel?' sel':'');el.innerHTML=p?glyph(p[0],p[1]):''});
  const pal=TOOLS.map(t=>`<button data-t="${t}" class="${t===tool?'act':''}" aria-label="${t==='mv'?'Move pieces':t==='x'?'Erase':(t[0]==='w'?'White ':'Black ')+NM[t[1]]}">${t==='mv'?'<span class="ic">Move</span>':t==='x'?'<span class="ic">Erase</span>':glyph(t[0],t[1])}</button>`).join('');
  const hint=msg||(tool==='mv'?'Tap a piece, then a square':tool==='x'?'Tap pieces to remove them':'Tap squares to place');
@@ -300,7 +343,7 @@ function renderSetup(){document.body.classList.add('su');
   pl.querySelector('[data-a=side]').textContent=(stt==='w'?'White':'Black')+' to move'}
  updateEval()}
 
-function render(){if(mode==='setup')return renderSetup();document.body.classList.remove('su');st=ended||status(S);
+function render(){if(mode==='setup')return renderSetup();if(mode==='review')return renderReview();document.body.classList.remove('su','rv');st=ended||status(S);
  const kc=st.check?S.b.indexOf(S.t+'K'):-1,tg=new Map(cfg.hints?moves.map(m=>[m.to,m]):[]);
  sqs.forEach((el,i)=>{const p=S.b[i],m=tg.get(i);
   el.className=`sq ${shade(i)}`+(S.last&&S.last.includes(i)?' last':'')+(i===sel?' sel':'')+(m?(p||m.ep?' hit':' mv'):'')+(i===kc?' chk':'');
@@ -316,6 +359,7 @@ function render(){if(mode==='setup')return renderSetup();document.body.classList
   pl.querySelector('.cap').innerHTML=caps.map(x=>glyph(o,x)).join('')+(diff>0?`<em>+${diff}</em>`:'');
   pl.querySelector('[data-a=undo]').disabled=!hist.length&&!ended;
   pl.querySelector('[data-a=new]').hidden=!st.over}
+ if(st.over)record();
  updateEval()}
 
 function doMove(m){hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
@@ -334,8 +378,8 @@ function options(c){const o=c==='w'?'b':'w';
   if(v==='resign')dialog(c,`<h2>Resign this game?</h2><p>${NAME[o]} wins.</p><div class="btns"><button data-v="n">Keep playing</button><button data-v="y" class="hot">Resign</button></div>`,a=>{if(a==='y')end({over:'resign',win:o})});
   if(v==='setup')explore();
   if(v==='menu')showMenu()})}
-function go(b,t){start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
-function explore(){mode='setup';sb=S.b.slice();stt=S.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
+function go(b,t){gid=newId();start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
+function explore(T=S){mode='setup';sb=T.b.slice();stt=T.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
 
 function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
  if(tool==='x')sb[i]=null;
@@ -345,7 +389,7 @@ function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
  else{if(tool[1]==='K'){const k=sb.indexOf(tool);if(k>=0)sb[k]=null}sb[i]=tool}
  render()}
 
-bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hidden)return;const i=+el.dataset.i;if(mode==='setup')return setupClick(i);if(st.over)return;const m=moves.find(x=>x.to===i);
+bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hidden)return;const i=+el.dataset.i;if(mode==='setup')return setupClick(i);if(mode==='review'||st.over)return;const m=moves.find(x=>x.to===i);
  if(m){if(m.pr){const c=S.t;dialog(c,`<h2>Promote to</h2><div class="pick">${'QRBN'.split('').map(t=>`<button data-v="${t}" aria-label="${NM[t]}">${glyph(c,t)}</button>`).join('')}</div><div class="btns"><button data-v="x">Cancel</button></div>`,v=>{if(v!=='x')doMove({...m,promo:v})});return}
   return doMove(m)}
  if(S.b[i]&&S.b[i][0]===S.t&&i!==sel){sel=i;moves=legal(S,i)}else{sel=null;moves=[]}
@@ -353,6 +397,10 @@ bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hid
 
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(b.dataset.t){tool=b.dataset.t;msel=null;msg='';return render()}
+ if(rv&&/^r[-+09]$/.test(a)){const n=rv.P.length-1;rv.k=a==='r0'?0:a==='r9'?n:Math.max(0,Math.min(n,rv.k+(a==='r+'?1:-1)));return render()}
+ if(a==='rexp'){const T=rv.P[rv.k];closeReview(false);return explore(T)}
+ if(a==='rclose')return closeReview();
+ if(a==='rdel')return dialog(pl.dataset.c,'<h2>Delete this game?</h2><div class="btns"><button data-v="n">Keep</button><button data-v="y" class="hot">Delete</button></div>',v=>{if(v==='y'){putGames(getGames().filter(g=>g.id!==rv.g.id));closeReview()}});
  if(a==='undo'){if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
  if(a==='opts')options(pl.dataset.c);
  if(a==='eval'){cfg.eval=!cfg.eval;saveCfg();return render()}
@@ -363,23 +411,31 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
  if(a==='new'){if(custom())return dialog(pl.dataset.c,`<h2>Play again</h2><div class="btns"><button data-v="s">Standard game</button><button class="hot" data-v="p">Restart position</button></div>`,v=>{if(v==='s')go(STD,'w');if(v==='p')go(start.b,start.t)});
   go(STD,'w')}});
 
-const home=document.getElementById('home'),sets=document.getElementById('sets');
+const home=document.getElementById('home'),sets=document.getElementById('sets'),gamesEl=document.getElementById('games');
+for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('input',e=>{if(rv&&e.target.classList.contains('rng')){rv.k=+e.target.value;render()}});
+document.addEventListener('keydown',e=>{if(!rv||!menu.hidden||!ov.hidden)return;const n=rv.P.length-1,k={ArrowLeft:rv.k-1,ArrowRight:rv.k+1,Home:0,End:n}[e.key];if(k===undefined)return;e.preventDefault();rv.k=Math.max(0,Math.min(n,k));render()});
+function showGames(){const gs=getGames();
+ document.getElementById('glist').innerHTML=gs.length?gs.map(g=>`<button class="tg" data-g="${g.id}"><span>${gTitle(g.res)}<small>${new Date(g.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})} · ${Math.ceil(g.log.length/2)} moves</small></span></button>`).join(''):'<p class="lbl">No finished games yet.</p>';
+ home.hidden=true;sets.hidden=true;gamesEl.hidden=false;menu.hidden=false}
 function showMenu(){const inGame=log.length>0||custom();
  home.querySelector('[data-m=cont]').hidden=!inGame||mode==='setup';
  home.querySelector('[data-m=restart]').hidden=!custom();
  home.querySelector('[data-m=new]').classList.toggle('hot',!inGame);
  home.querySelector('[data-m=cont]').textContent=st.over?'Back to board':'Continue game';
- home.hidden=false;sets.hidden=true;menu.hidden=false}
+ home.querySelector('[data-m=games]').hidden=!getGames().length;
+ home.hidden=false;sets.hidden=true;gamesEl.hidden=true;menu.hidden=false}
 function renderSets(){
  document.getElementById('tgs').innerHTML=SETS.map(([k,l,d])=>`<button class="tg" data-k="${k}" aria-pressed="${cfg[k]}"><span>${l}<small>${d}</small></span><i></i></button>`).join('');
  document.getElementById('sw').innerHTML=BOARDS.map(([k,l,a,b])=>`<button data-bt="${k}" class="${cfg.board===k?'act':''}" style="background:conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0) 0 0/50% 50%">${l}</button>`).join('')}
 menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;
  if(b.dataset.k){cfg[b.dataset.k]=!cfg[b.dataset.k];saveCfg();applyCfg();renderSets();return render()}
+ if(b.dataset.g)return openReview(b.dataset.g);
  if(b.dataset.bt){cfg.board=b.dataset.bt;saveCfg();applyCfg();renderSets();return}
  if(m==='cont'){menu.hidden=true;render()}
  if(m==='new'){go(STD,'w');menu.hidden=true}
  if(m==='restart'){go(start.b,start.t);menu.hidden=true}
  if(m==='explore'){if(mode!=='setup')explore();menu.hidden=true}
+ if(m==='games')showGames();
  if(m==='settings'){renderSets();home.hidden=true;sets.hidden=false}
  if(m==='back'){showMenu()}});
 

@@ -12,6 +12,13 @@ which browsers won't start from a `file://` page. For example:
 then open http://localhost:8000. Any static host (GitHub Pages, Netlify, …) works;
 no special headers are needed.
 
+## Past games
+
+Every finished game (checkmate, draw, resignation, agreed draw) is saved on the
+device, up to 200 games. **Menu → Past games** lists them; open one to step through
+it move by move, with the evaluation bar and best-move arrow, or explore from any
+position.
+
 ## Evaluation bar
 
 Turn it on with the round button beside each player's panel (next to the bar), or in **Settings → Evaluation bar**. It uses Stockfish 19 (lite,
