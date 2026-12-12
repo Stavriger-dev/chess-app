@@ -76,6 +76,7 @@ body.solo #pb{transform:none}
 .cap em{font-style:normal;font-size:14px;color:var(--mut);margin-inline-start:6px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 .btns button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(245,232,214,.28);background:rgba(255,255,255,.06);font-size:15px;font-weight:600}
+.btns button[aria-pressed=true]{background:var(--acc);color:#2a1a0e;border-color:var(--acc)}
 .btns button:disabled{opacity:.35;cursor:default}
 .btns .hot{background:var(--acc);color:#2a1a0e;border-color:var(--acc)}
 .pl{position:relative}
@@ -105,7 +106,7 @@ body.rv .review{display:flex}body.rv .play,body.rv .cap,body.rv .who{display:non
  <div class="who"><span class="dot"></span>Black</div>
  <p class="st">Waiting…</p>
  <div class="cap"></div>
- <div class="btns play"><button data-a="undo">Undo</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
+ <div class="btns play"><button data-a="undo">Undo</button><button data-a="hint" aria-pressed="false">Hint</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
  <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
@@ -145,7 +146,7 @@ body.solo #board .pc.b{transform:none}
  <div class="who"><span class="dot"></span>White</div>
  <p class="st">Your move</p>
  <div class="cap"></div>
- <div class="btns play"><button data-a="undo">Undo</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
+ <div class="btns play"><button data-a="undo">Undo</button><button data-a="hint" aria-pressed="false">Hint</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
  <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
  <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
@@ -317,15 +318,17 @@ function engine(){if(E.w||E.err)return E.w;
  E.w.postMessage('uci');E.w.postMessage('isready');return E.w}
 function engLine(l){
  if(l==='readyok'){E.ready=true;return kick()}
- if(l.startsWith('bestmove')){E.busy=E.stopping=false;return kick()}
+ if(l.startsWith('bestmove')){const bm=l.split(' ')[1];if(!E.stopping&&/^[a-h][1-8][a-h][1-8]/.test(bm)){E.best=bm;E.done=true;if(hintOn()&&E.cur===hintKey)setArrow(bm)}
+  E.busy=E.stopping=false;return kick()}
  if(!E.busy||E.stopping)return;
  const m=l.match(/^info .*?\bdepth (\d+)\b.*?\bscore (cp|mate) (-?\d+)/);if(!m)return;
  const d=+m[1];let v=+m[3];if(d&&d<6)return;
- const pv=l.match(/ pv ([a-h][1-8][a-h][1-8])/);setArrow(mode!=='play'&&pv?pv[1]:null);
+ const pv=l.match(/ pv ([a-h][1-8][a-h][1-8])/);if(pv){E.best=pv[1];E.bd=d}
+ if(mode!=='play')setArrow(pv?pv[1]:null);else if(pv&&d>=12&&hintOn()&&E.cur===hintKey)setArrow(pv[1]);
  if(m[2]==='mate'&&v===0)return showEval({done:E.t==='w'?'b':'w'});
  if(E.t==='b')v=-v;showEval(m[2]==='mate'?{mate:v}:{cp:v})}
 function kick(){if(!E.ready||E.busy||!E.want)return;
- [E.cur,E.t]=E.want;E.want=null;E.busy=true;
+ [E.cur,E.t]=E.want;E.want=null;E.busy=true;E.best=null;E.bd=0;E.done=false;
  E.w.postMessage('position fen '+E.cur);E.w.postMessage('go depth 18')}
 function halt(){if(E.busy&&!E.stopping){E.stopping=true;E.w.postMessage('stop')}}
 function ask(T){if(!engine())return showEval(null);const f=fen(T);
@@ -339,14 +342,18 @@ function showEval(x){let pct=50,txt='';ebar.classList.toggle('off',!x);
   else{pct=Math.min(97,Math.max(3,50+50*(2/(1+Math.exp(-.00368208*x.cp))-1)));const a=Math.abs(x.cp)/100;txt=a<10?a.toFixed(1):String(Math.round(a))}
   ebar.setAttribute('aria-label','Evaluation: '+(pct>=50?'White ':'Black ')+txt)}
  efill.style.height=pct+'%';ew.textContent=pct>=50?txt:'';eb.textContent=pct<50?txt:''}
+let hintKey=null;
+const hintOn=()=>mode==='play'&&!!hintKey&&!st.over&&hintKey===fen(S);
 function updateEval(){document.body.classList.toggle('ev',cfg.eval);
  for(const b of document.querySelectorAll('.evt'))b.setAttribute('aria-pressed',cfg.eval);
- if(!cfg.eval)return idle();
- if(mode==='play')setArrow(null);
+ const h=hintOn();
+ if(!cfg.eval&&!h)return idle();
+ if(mode==='play'&&!h)setArrow(null);
  if(mode==='review'){const T=rv.P[rv.k],z=status(T);if(z.over){idle();return showEval({done:z.win||'draw'})}return ask(T)}
  if(mode==='setup'){if(check(sb,stt)){idle();return showEval(null)}return ask(make(sb,stt))}
  if(st.over){idle();return showEval({done:st.win||'draw'})}
- ask(S)}
+ ask(S);
+ if(h){if(E.err||!E.w)return toast('The engine isn’t available here');if(E.cur===hintKey&&E.best&&(E.bd>=12||E.done))setArrow(E.best)}}
 
 function applyCfg(){document.body.classList.toggle('solo',!cfg.face);document.body.dataset.b=cfg.board}
 
@@ -374,11 +381,12 @@ function render(){if(mode==='setup')return renderSetup();if(mode==='review')retu
   const caps=S.cap[c].slice().sort((a,b)=>V[b]-V[a]),diff=caps.reduce((s,x)=>s+V[x],0)-S.cap[o].reduce((s,x)=>s+V[x],0);
   pl.querySelector('.cap').innerHTML=caps.map(x=>glyph(o,x)).join('')+(diff>0?`<em>+${diff}</em>`:'');
   pl.querySelector('[data-a=undo]').disabled=!hist.length&&!ended;
-  pl.querySelector('[data-a=new]').hidden=!st.over}
+  pl.querySelector('[data-a=new]').hidden=!st.over;
+  const hb=pl.querySelector('[data-a=hint]');hb.hidden=!!st.over;hb.disabled=!me;hb.setAttribute('aria-pressed',me&&hintOn())}
  if(st.over)record();
  updateEval()}
 
-function doMove(m){hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
+function doMove(m){hintKey=null;hist.push(S);S=apply(S,m);log.push([m.from,m.to,m.promo||null]);sel=null;moves=[];save();render();
  if(cfg.vib)try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 
 function dialog(c,html,onClick){box.className=c==='b'&&cfg.face?'flip':'';box.innerHTML=html;ov.hidden=false;
@@ -395,7 +403,7 @@ function options(c){const o=c==='w'?'b':'w';
   if(v==='save'){saveGame();dialog(c,'<h2>Game saved</h2><p>Find it in Menu → Past games. Keep playing, or resume it from there later.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})}
   if(v==='setup')explore();
   if(v==='menu')showMenu()})}
-function go(b,t){if(autoSave())toast('Unfinished game saved to Past games');gid=newId();start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
+function go(b,t){if(autoSave())toast('Unfinished game saved to Past games');gid=newId();hintKey=null;start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
 function explore(T=S){mode='setup';sb=T.b.slice();stt=T.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
 
 function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
@@ -419,7 +427,8 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
  if(a==='rclose')return closeReview();
  if(a==='resume')return resume(rv.g);
  if(a==='rdel')return dialog(pl.dataset.c,'<h2>Delete this game?</h2><div class="btns"><button data-v="n">Keep</button><button data-v="y" class="hot">Delete</button></div>',v=>{if(v==='y'){putGames(getGames().filter(g=>g.id!==rv.g.id));closeReview()}});
- if(a==='undo'){if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
+ if(a==='hint'){hintKey=hintOn()?null:fen(S);return render()}
+ if(a==='undo'){hintKey=null;if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
  if(a==='opts')options(pl.dataset.c);
  if(a==='eval'){cfg.eval=!cfg.eval;saveCfg();return render()}
  if(a==='clear'){sb=Array(64).fill(null);sb[60]='wK';sb[4]='bK';msel=null;msg='Cleared. Kings stay';render()}

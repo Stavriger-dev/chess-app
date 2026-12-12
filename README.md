@@ -12,6 +12,12 @@ which browsers won't start from a `file://` page. For example:
 then open http://localhost:8000. Any static host (GitHub Pages, Netlify, …) works;
 no special headers are needed.
 
+## Hints
+
+During a game, the player to move can tap **Hint** to see Stockfish's best move as
+a green arrow. It works with the evaluation bar off, and disappears once a move is
+made. Tap again to hide it.
+
 ## Past games
 
 Every finished game (checkmate, draw, resignation, agreed draw) is saved on the
