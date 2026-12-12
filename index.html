@@ -110,7 +110,6 @@ body.solo #pb{transform:none}
 .pl{position:relative}
 .evt{position:absolute;top:10px;left:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(245,232,214,.28);background:rgba(255,255,255,.06);display:grid;place-items:center;padding:0}
 #pb .evt{left:auto;right:12px}body.solo #pb .evt{right:auto;left:12px}
-.bk{position:absolute;top:10px;right:12px}#pb .bk{right:auto;left:12px}body.solo #pb .bk{left:auto;right:12px}
 .evt i{width:10px;height:22px;border-radius:3px;border:1.5px solid var(--ink);background:linear-gradient(#1b110c 0 40%,#fffaf0 0)}
 .evt[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}.evt[aria-pressed=true] i{border-color:#2a1a0e}
 .setup{display:none;flex-direction:column;align-items:center;gap:8px}
@@ -127,17 +126,16 @@ body.rv .review{display:flex}body.rv .play,body.rv .cap,body.rv .who{display:non
 .pal .pc{font-size:32px}
 .pal button.act{outline:3px solid var(--acc);outline-offset:2px}
 .pal .ic{color:#2a1a0e;font-size:12px;font-weight:800}
-.setup .btns button{padding:0 12px;font-size:14px;min-height:42px}
+.setup .btns{gap:6px}.setup .btns button{padding:0 9px;font-size:14px;min-height:44px}
 </style>
 <main id="app">
 <section class="pl" id="pb" data-c="b">
  <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
- <button class="rnd bk" data-a="back" aria-label="Back to menu (saves the game)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <div class="who"><span class="dot"></span>Black</div>
  <p class="st">Waiting…</p>
  <div class="cap"></div>
  <div class="btns play"><button data-a="undo">Undo</button><button data-a="hint" aria-pressed="false">Hint</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
- <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
+ <div class="setup"><div class="pal"></div><div class="btns"><button data-a="back">Menu</button><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White’s turn</button><button data-a="play" class="hot">Play</button></div></div>
  <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
 
@@ -173,12 +171,11 @@ body.solo #board .pc.b{transform:none}
 
 <section class="pl" id="pw" data-c="w">
  <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
- <button class="rnd bk" data-a="back" aria-label="Back to menu (saves the game)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <div class="who"><span class="dot"></span>White</div>
  <p class="st">Your move</p>
  <div class="cap"></div>
  <div class="btns play"><button data-a="undo">Undo</button><button data-a="hint" aria-pressed="false">Hint</button><button data-a="opts">Options</button><button data-a="new" class="hot">New game</button></div>
- <div class="setup"><div class="pal"></div><div class="btns"><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White to move</button><button data-a="play" class="hot">Play</button></div></div>
+ <div class="setup"><div class="pal"></div><div class="btns"><button data-a="back">Menu</button><button data-a="clear">Clear</button><button data-a="std">Reset</button><button data-a="side">White’s turn</button><button data-a="play" class="hot">Play</button></div></div>
  <div class="review"><p class="rres"></p><input type="range" class="rng" min="0" value="0" aria-label="Move"><div class="btns"><button class="nav" data-a="r0" aria-label="Start">«</button><button class="nav" data-a="r-" aria-label="Previous move">‹</button><button class="nav" data-a="r+" aria-label="Next move">›</button><button class="nav" data-a="r9" aria-label="Last move">»</button></div><div class="btns"><button data-a="resume" class="hot">Resume</button><button data-a="rexp">Explore from here</button><button data-a="rdel">Delete</button><button data-a="rclose" class="hot">Close</button></div></div>
 </section>
 </main>
@@ -398,7 +395,7 @@ function renderSetup(){document.body.classList.add('su');document.body.classList
  const hint=msg||(tool==='mv'?'Tap a piece, then a square':tool==='x'?'Tap pieces to remove them':'Tap squares to place');
  for(const c of'wb'){const pl=document.getElementById('p'+c);pl.classList.toggle('on',stt===c);
   pl.querySelector('.st').textContent=hint;pl.querySelector('.pal').innerHTML=pal;
-  pl.querySelector('[data-a=side]').textContent=(stt==='w'?'White':'Black')+' to move'}
+  pl.querySelector('[data-a=side]').textContent=(stt==='w'?'White':'Black')+'’s turn'}
  updateEval()}
 
 function render(){if(mode==='setup')return renderSetup();if(mode==='review')return renderReview();document.body.classList.remove('su','rv');st=ended||status(S);
@@ -432,7 +429,7 @@ ov.addEventListener('click',e=>{if(e.target===ov)close()});
 const NAME={w:'White',b:'Black'};
 function end(r){ended={...r,n:log.length};sel=null;moves=[];save();render()}
 function options(c){const o=c==='w'?'b':'w';
- dialog(c,`<h2>Options</h2><div class="opts">${st.over||!log.length?'':'<button data-v="save">Save game</button>'}${st.over?'':'<button data-v="draw">Offer draw</button><button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">Main menu</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
+ dialog(c,`<h2>Options</h2><div class="opts">${st.over||!log.length?'':'<button data-v="save">Save game</button>'}${st.over?'':'<button data-v="draw">Offer draw</button><button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">${!st.over&&log.length?'Save &amp; exit to menu':'Back to menu'}</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
   if(v==='draw')dialog(o,`<h2>${NAME[c]} offers a draw</h2><div class="btns"><button data-v="n">Decline</button><button data-v="y" class="hot">Accept draw</button></div>`,a=>{if(a==='y')end({over:'draw',why:'By agreement'})});
   if(v==='resign')dialog(c,`<h2>Resign this game?</h2><p>${NAME[o]} wins.</p><div class="btns"><button data-v="n">Keep playing</button><button data-v="y" class="hot">Resign</button></div>`,a=>{if(a==='y')end({over:'resign',win:o})});
   if(v==='save'){saveGame();dialog(c,'<h2>Game saved</h2><p>Find it in Menu → Saved games. Keep playing, or resume it from there later.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})}

@@ -27,9 +27,9 @@ to step through
 it move by move, with the evaluation bar and best-move arrow, or explore from any
 position.
 
-An unfinished game is saved automatically when you leave it: the ← button in each
-player's corner (or Options → Main menu), New game, Restart position, Play from
-Explorer, or Resume of another game. You can also save at any
+An unfinished game is saved automatically when you leave it: **Options → Save &
+exit to menu**, New game, Restart position, Play from Explorer, or Resume of
+another game. You can also save at any
 time with **Options → Save game**. It shows in Saved games as
 "Unfinished" with a **Resume** button; saving again, or finishing it later, updates
 the same entry.
