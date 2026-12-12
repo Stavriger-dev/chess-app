@@ -14,11 +14,13 @@ no special headers are needed.
 
 ## Evaluation bar
 
-Turn it on in **Settings → Evaluation bar**. It uses Stockfish 19 (lite,
+Turn it on with the round button beside each player's panel (next to the bar), or in **Settings → Evaluation bar**. It uses Stockfish 19 (lite,
 single-threaded WASM build from [stockfish.js](https://github.com/nmrugg/stockfish.js)),
 bundled in `engine/`. It works in games and in Explorer.
 
 ## Licence note
+
+The Sora font is bundled in `fonts/` under the SIL Open Font License (`fonts/OFL.txt`).
 
 Stockfish is GPL-3.0 (see `engine/COPYING.txt`). Distributing this app with the
 engine included means the app must be distributed under GPL-3.0-compatible terms.

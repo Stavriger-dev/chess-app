@@ -3,9 +3,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Face-to-face chess</title>
 <meta name="claude:search" content="A two-player chess board for one phone lying flat on a table between two people. The bottom half faces White and the top half is flipped to face Black, so each player sees their own pieces, turn and captures the right way up. It opens on a menu with new game, an explorer mode for placing pieces freely to try puzzles or ideas, and settings for layout, move hints, vibration and board colours. Like a pass-and-play or tabletop chess app on a walnut board.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:Sora;font-style:normal;font-weight:100 800;font-display:swap;src:url(fonts/sora-latin.woff2) format('woff2')}
 :root{color-scheme:dark;--bg:#1e140f;--ink:#f5e8d6;--lt:#ecd2a6;--dk:#a96a40;--acc:#f2b33d;--mut:#bba187}
 body[data-b=green]{--lt:#eeeed2;--dk:#769656}body[data-b=blue]{--lt:#dee3e6;--dk:#7f9cb0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -74,6 +73,11 @@ body.solo #pb{transform:none}
 .btns button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(245,232,214,.28);background:rgba(255,255,255,.06);font-size:15px;font-weight:600}
 .btns button:disabled{opacity:.35;cursor:default}
 .btns .hot{background:var(--acc);color:#2a1a0e;border-color:var(--acc)}
+.pl{position:relative}
+.evt{position:absolute;top:10px;left:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(245,232,214,.28);background:rgba(255,255,255,.06);display:grid;place-items:center;padding:0}
+#pb .evt{left:auto;right:12px}body.solo #pb .evt{right:auto;left:12px}
+.evt i{width:10px;height:22px;border-radius:3px;border:1.5px solid var(--ink);background:linear-gradient(#1b110c 0 40%,#fffaf0 0)}
+.evt[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}.evt[aria-pressed=true] i{border-color:#2a1a0e}
 .setup{display:none;flex-direction:column;align-items:center;gap:8px}
 body.su .setup{display:flex}body.su .play,body.su .cap,body.su .who{display:none}
 body.su .st{font-size:15px}
@@ -86,6 +90,7 @@ body.su .st{font-size:15px}
 </style>
 <main id="app">
 <section class="pl" id="pb" data-c="b">
+ <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
  <div class="who"><span class="dot"></span>Black</div>
  <p class="st">Waiting…</p>
  <div class="cap"></div>
@@ -122,6 +127,7 @@ body.solo #board .pc.b{transform:none}
 <div id="wrap"><div id="bwrap"><div id="ebar" class="off" role="img" aria-label="Evaluation"><div class="fill"></div><span class="eb"></span><span class="ew"></span></div><div id="board" role="grid" aria-label="Chess board"></div></div></div>
 
 <section class="pl" id="pw" data-c="w">
+ <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
  <div class="who"><span class="dot"></span>White</div>
  <p class="st">Your move</p>
  <div class="cap"></div>
@@ -146,7 +152,7 @@ body.solo #board .pc.b{transform:none}
 const G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟\uFE0E'},V={P:1,N:3,B:3,R:5,Q:9,K:0},KEY='ffchess1';
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],RD=[[-1,0],[1,0],[0,-1],[0,1]],BD=[[-1,-1],[-1,1],[1,-1],[1,1]];
 const on=(r,f)=>r>=0&&r<8&&f>=0&&f<8;
-const key=S=>S.b.map(x=>x||'-').join('')+S.t+S.cr+S.ep;
+const key=S=>S.b.map(x=>x||'-').join('')+S.t+S.cr+(epLive(S)?S.ep:'');
 
 const STD=(()=>{const r='RNBQKBNR',b=Array(64).fill(null);for(let f=0;f<8;f++){b[f]='b'+r[f];b[8+f]='bP';b[48+f]='wP';b[56+f]='w'+r[f]}return b})();
 function make(b,t){let cr='';
@@ -188,14 +194,16 @@ function apply(S,m,track=true){const b=S.b.slice(),p=b[m.from],c=p[0],o=c==='w'?
  if(track){N.cap={w:S.cap.w.slice(),b:S.cap.b.slice()};if(taken)N.cap[c].push(taken[1]);N.reps={...S.reps};const k=key(N);N.reps[k]=(N.reps[k]||0)+1}
  return N}
 
+function epLive(S){if(S.ep<0)return false;const d=S.t==='w'?8:-8;
+ return[-1,1].some(df=>{const s=S.ep+d+df;return(s>>3)===((S.ep+d)>>3)&&S.b[s]===S.t+'P'&&legal(S,s).some(m=>m.ep)})}
 function legal(S,s){const c=S.b[s]?.[0];if(c!==S.t)return[];
  return pseudo(S,s).filter(m=>{const N=apply(S,m,false);return!attacked(N.b,N.b.indexOf(c+'K'),N.t)})}
 
 function status(S){const o=S.t==='w'?'b':'w',check=attacked(S.b,S.b.indexOf(S.t+'K'),o);
  let any=false;for(let i=0;i<64&&!any;i++)if(legal(S,i).length)any=true;
  if(!any)return check?{over:'mate',win:o,check}:{over:'draw',why:'Stalemate'};
- const rest=S.b.filter(p=>p&&p[1]!=='K');
- if(!rest.length||(rest.length===1&&'NB'.includes(rest[0][1])))return{over:'draw',why:'Not enough pieces'};
+ const rest=[];S.b.forEach((p,i)=>{if(p&&p[1]!=='K')rest.push([p[1],((i>>3)+(i&7))%2])});
+ if(!rest.length||(rest.length===1&&rest[0][0]==='N')||rest.every(([t,c])=>t==='B'&&c===rest[0][1]))return{over:'draw',why:'Not enough pieces'};
  if(S.hm>=100)return{over:'draw',why:'50-move rule'};
  if(S.reps[key(S)]>=3)return{over:'draw',why:'Repetition'};
  return{check}}
@@ -259,6 +267,7 @@ function showEval(x){let pct=50,txt='';ebar.classList.toggle('off',!x);
   ebar.setAttribute('aria-label','Evaluation: '+(pct>=50?'White ':'Black ')+txt)}
  efill.style.height=pct+'%';ew.textContent=pct>=50?txt:'';eb.textContent=pct<50?txt:''}
 function updateEval(){document.body.classList.toggle('ev',cfg.eval);
+ for(const b of document.querySelectorAll('.evt'))b.setAttribute('aria-pressed',cfg.eval);
  if(!cfg.eval)return idle();
  if(mode==='setup'){if(check(sb,stt)){idle();return showEval(null)}return ask(make(sb,stt))}
  if(st.over){idle();return showEval({done:st.over==='mate'?st.win:'draw'})}
@@ -321,6 +330,7 @@ bd.addEventListener('click',e=>{const el=e.target.closest('.sq');if(!el||!ov.hid
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
  if(b.dataset.t){tool=b.dataset.t;msel=null;msg='';return render()}
  if(a==='undo'&&hist.length){S=hist.pop();log.pop();sel=null;moves=[];save();render()}
+ if(a==='eval'){cfg.eval=!cfg.eval;saveCfg();return render()}
  if(a==='setup')explore();
  if(a==='menu')showMenu();
  if(a==='clear'){sb=Array(64).fill(null);sb[60]='wK';sb[4]='bK';msel=null;msg='Cleared. Kings stay';render()}
