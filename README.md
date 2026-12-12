@@ -18,16 +18,19 @@ During a game, the player to move can tap **Hint** to see Stockfish's best move 
 a green arrow. It works with the evaluation bar off, and disappears once a move is
 made. Tap again to hide it.
 
-## Past games
+## Saved games
 
 Every finished game (checkmate, draw, resignation, agreed draw) is saved on the
-device, up to 200 games. **Menu → Past games** lists them; open one to step through
+device, up to 200 games. **Menu → Saved games** shows them as cards with a mini
+board of each game's current position and an × to remove one (with Undo). Open one
+to step through
 it move by move, with the evaluation bar and best-move arrow, or explore from any
 position.
 
-An unfinished game is saved automatically when you leave it (New game, Restart
-position, Play from Explorer, or Resume of another game). You can also save at any
-time with **Options → Save game**. It shows in Past games as
+An unfinished game is saved automatically when you leave it: the ← button in each
+player's corner (or Options → Main menu), New game, Restart position, Play from
+Explorer, or Resume of another game. You can also save at any
+time with **Options → Save game**. It shows in Saved games as
 "Unfinished" with a **Resume** button; saving again, or finishing it later, updates
 the same entry.
 

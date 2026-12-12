@@ -20,7 +20,23 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style></head><body data-b="walnut">
 
 <style>
-#menu{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 60% at 50% 35%,#4a3122,var(--bg));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px 20px;overflow-y:auto}
+#menu{position:fixed;inset:0;z-index:8;background:radial-gradient(120% 60% at 50% 35%,#4a3122,var(--bg));display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 20px;overflow-y:auto}
+#menu>:first-child{margin-top:auto}#menu>:last-child{margin-bottom:auto}
+#menu.lst .hero,#menu.lst h1{display:none}
+#games{width:min(100%,760px);display:flex;flex-direction:column;gap:14px}
+.ghead{display:flex;align-items:center;gap:12px}
+.ghead h2{margin:0;font-size:clamp(26px,7vw,34px);font-weight:800;line-height:1.05}
+.rnd{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(245,232,214,.28);background:rgba(255,255,255,.06);display:grid;place-items:center;padding:0}
+.gsec{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--mut)}
+.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.gc{position:relative}
+.gopen{width:100%;display:flex;flex-direction:column;gap:4px;padding:8px 8px 10px;border-radius:14px;border:1px solid rgba(245,232,214,.2);background:rgba(255,255,255,.06);text-align:start}
+.gopen b{font-size:14px;line-height:1.25}.gopen small{font-size:13px;color:var(--mut)}
+.thumb{width:100%;aspect-ratio:1;margin-bottom:4px;display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border-radius:8px;overflow:hidden;container-type:inline-size;background:conic-gradient(var(--dk) 0 25%,var(--lt) 0 50%,var(--dk) 0 75%,var(--lt) 0) 0 0/25% 25%}
+.thumb .pc{display:flex;align-items:center;justify-content:center;font-size:calc(100cqi/8*.8)}
+.thumb .pc.w{-webkit-text-stroke:.6px #2b1a10;text-shadow:none}.thumb .pc.b{text-shadow:none}
+.gx{position:absolute;z-index:2;top:2px;right:2px;width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.gx span{width:28px;height:28px;border-radius:50%;background:rgba(27,17,12,.85);border:1px solid rgba(245,232,214,.35);display:grid;place-items:center;font-size:18px;line-height:1}
 .hero{display:flex;gap:4px;font-size:clamp(72px,24vw,110px)}
 .hero .pc.b{transform:rotate(180deg)}
 #menu h1{font-size:clamp(32px,9vw,46px);line-height:1.05;margin:0;text-align:center;font-weight:800}
@@ -45,12 +61,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <button data-m="new">New game</button>
   <button data-m="restart">Restart puzzle position</button>
   <button data-m="explore">Explorer</button>
-  <button data-m="games">Past games</button>
+  <button data-m="games">Saved games</button>
   <button data-m="settings">Settings</button>
  </div>
- <div id="games" class="mlist" hidden>
-  <div id="glist" class="mlist"></div>
-  <button data-m="back" class="hot">Back</button>
+ <div id="games" hidden>
+  <div class="ghead"><button class="rnd" data-m="back" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Saved games</h2></div>
+  <div id="glist"></div>
  </div>
  <div id="sets" class="mlist" hidden>
   <div id="tgs" class="mlist"></div>
@@ -82,6 +98,7 @@ body.solo #pb{transform:none}
 .pl{position:relative}
 .evt{position:absolute;top:10px;left:12px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(245,232,214,.28);background:rgba(255,255,255,.06);display:grid;place-items:center;padding:0}
 #pb .evt{left:auto;right:12px}body.solo #pb .evt{right:auto;left:12px}
+.bk{position:absolute;top:10px;right:12px}#pb .bk{right:auto;left:12px}body.solo #pb .bk{left:auto;right:12px}
 .evt i{width:10px;height:22px;border-radius:3px;border:1.5px solid var(--ink);background:linear-gradient(#1b110c 0 40%,#fffaf0 0)}
 .evt[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}.evt[aria-pressed=true] i{border-color:#2a1a0e}
 .setup{display:none;flex-direction:column;align-items:center;gap:8px}
@@ -103,6 +120,7 @@ body.rv .review{display:flex}body.rv .play,body.rv .cap,body.rv .who{display:non
 <main id="app">
 <section class="pl" id="pb" data-c="b">
  <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
+ <button class="rnd bk" data-a="back" aria-label="Back to menu (saves the game)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <div class="who"><span class="dot"></span>Black</div>
  <p class="st">Waiting…</p>
  <div class="cap"></div>
@@ -143,6 +161,7 @@ body.solo #board .pc.b{transform:none}
 
 <section class="pl" id="pw" data-c="w">
  <button class="evt" data-a="eval" aria-label="Evaluation bar" aria-pressed="false"><i></i></button>
+ <button class="rnd bk" data-a="back" aria-label="Back to menu (saves the game)"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
  <div class="who"><span class="dot"></span>White</div>
  <p class="st">Your move</p>
  <div class="cap"></div>
@@ -156,7 +175,9 @@ body.solo #board .pc.b{transform:none}
 #ov{position:fixed;inset:0;background:rgba(10,6,4,.6);display:grid;place-items:center;z-index:9}
 #box{background:#2d1e15;border:1px solid #6b4630;border-radius:18px;padding:20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);max-width:calc(100vw - 32px)}
 #box.flip{transform:rotate(180deg)}
-#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;max-width:calc(100vw - 48px);padding:12px 18px;border-radius:14px;background:#2d1e15;border:1px solid #6b4630;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:15px;font-weight:600;text-align:center;pointer-events:none}
+#toast.act{pointer-events:auto;padding-block:4px}
+#toast button{border:0;background:none;color:var(--acc);font-weight:800;min-height:44px;padding:0 6px}
+#toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;z-index:10;max-width:calc(100vw - 48px);padding:12px 18px;border-radius:14px;background:#2d1e15;border:1px solid #6b4630;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:15px;font-weight:600;text-align:center;pointer-events:none}
 #box h2{margin:0 0 14px;font-size:20px}
 #box p{margin:-6px 0 14px;color:var(--mut)}
 .opts{display:flex;flex-direction:column;gap:8px;width:min(260px,calc(100vw - 72px))}
@@ -259,20 +280,22 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let gid=newId(),rv=null;
 function getGames(){try{const g=JSON.parse(localStorage.getItem(KEY+'games')||'[]');return Array.isArray(g)?g:[]}catch(e){return[]}}
 function putGames(g){try{localStorage.setItem(KEY+'games',JSON.stringify(g))}catch(e){}}
-function saveGame(){let gs=getGames();if(gs.some(g=>g.id===gid&&g.res.over))gid=newId();gs=gs.filter(g=>g.id!==gid);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),res:{over:null}});putGames(gs.slice(0,200))}
-// Before a game in progress is replaced, keep it in Past games. Skipped when it was finished,
+function saveGame(){let gs=getGames();if(gs.some(g=>g.id===gid&&g.res.over))gid=newId();gs=gs.filter(g=>g.id!==gid);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),fin:S.b.slice(),res:{over:null}});putGames(gs.slice(0,200))}
+// Before a game in progress is left or replaced, keep it in Saved games. Skipped when it was finished,
 // then only taken back with Undo and no new moves made: the finished record already holds it.
 function autoSave(){if(!log.length||(ended||status(S)).over)return false;const old=getGames().find(g=>g.id===gid);
  if(old&&old.res.over&&log.every((m,i)=>old.log[i]&&old.log[i][0]===m[0]&&old.log[i][1]===m[1]))return false;
  saveGame();return true}
-let toastT;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
+let toastT;function toast(t,undo){const el=document.getElementById('toast');el.textContent=t;el.classList.toggle('act',!!undo);
+ if(undo){const b=document.createElement('button');b.textContent='Undo';b.onclick=()=>{el.hidden=true;undo()};el.append(b)}
+ el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,undo?5000:2600)}
 function resume(g){if(gid===g.id&&log.length){rv=null;mode='play';return render()} // already the game on the board
  go(g.start.b,g.start.t);gid=g.id;
  for(const[f,t,pr]of g.log){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr||undefined});log.push([f,t,pr])}
  rv=null;save();render()}
 function record(){if(!log.length||!st.over)return;const gs=getGames(),i=gs.findIndex(g=>g.id===gid),res={over:st.over,win:st.win||null,why:st.why||null};
  if(i>=0&&gs[i].log.length===log.length&&gs[i].res.over===res.over)return;
- if(i>=0)gs.splice(i,1);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),res});putGames(gs.slice(0,200))}
+ if(i>=0)gs.splice(i,1);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),fin:S.b.slice(),res});putGames(gs.slice(0,200))}
 function gTitle(g){const r=g.res;if(!r.over)return'Unfinished · '+NAME[g.log.length%2?(g.start.t==='w'?'b':'w'):g.start.t]+' to move';
  return r.over==='mate'?NAME[r.win]+' won by checkmate':r.over==='resign'?NAME[r.win]+' won · '+NAME[r.win==='w'?'b':'w']+' resigned':'Draw · '+r.why}
 function san(T,m){const p=T.b[m.from],t=p[1],sq=i=>'abcdefgh'[i&7]+(8-(i>>3));let s;
@@ -400,10 +423,11 @@ function options(c){const o=c==='w'?'b':'w';
  dialog(c,`<h2>Options</h2><div class="opts">${st.over||!log.length?'':'<button data-v="save">Save game</button>'}${st.over?'':'<button data-v="draw">Offer draw</button><button data-v="resign" class="warn">Resign</button>'}<button data-v="setup">Set up position</button><button data-v="menu">Main menu</button><button data-v="x" class="ghost">Cancel</button></div>`,v=>{
   if(v==='draw')dialog(o,`<h2>${NAME[c]} offers a draw</h2><div class="btns"><button data-v="n">Decline</button><button data-v="y" class="hot">Accept draw</button></div>`,a=>{if(a==='y')end({over:'draw',why:'By agreement'})});
   if(v==='resign')dialog(c,`<h2>Resign this game?</h2><p>${NAME[o]} wins.</p><div class="btns"><button data-v="n">Keep playing</button><button data-v="y" class="hot">Resign</button></div>`,a=>{if(a==='y')end({over:'resign',win:o})});
-  if(v==='save'){saveGame();dialog(c,'<h2>Game saved</h2><p>Find it in Menu → Past games. Keep playing, or resume it from there later.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})}
+  if(v==='save'){saveGame();dialog(c,'<h2>Game saved</h2><p>Find it in Menu → Saved games. Keep playing, or resume it from there later.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})}
   if(v==='setup')explore();
-  if(v==='menu')showMenu()})}
-function go(b,t){if(autoSave())toast('Unfinished game saved to Past games');gid=newId();hintKey=null;start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
+  if(v==='menu')back()})}
+function back(){if(rv)return closeReview();if(mode!=='setup'&&autoSave())toast('Game saved to Saved games');showMenu()}
+function go(b,t){if(autoSave())toast('Unfinished game saved to Saved games');gid=newId();hintKey=null;start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
 function explore(T=S){mode='setup';sb=T.b.slice();stt=T.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
 
 function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
@@ -427,6 +451,7 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
  if(a==='rclose')return closeReview();
  if(a==='resume')return resume(rv.g);
  if(a==='rdel')return dialog(pl.dataset.c,'<h2>Delete this game?</h2><div class="btns"><button data-v="n">Keep</button><button data-v="y" class="hot">Delete</button></div>',v=>{if(v==='y'){putGames(getGames().filter(g=>g.id!==rv.g.id));closeReview()}});
+ if(a==='back')return back();
  if(a==='hint'){hintKey=hintOn()?null:fen(S);return render()}
  if(a==='undo'){hintKey=null;if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
  if(a==='opts')options(pl.dataset.c);
@@ -441,22 +466,32 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
 const home=document.getElementById('home'),sets=document.getElementById('sets'),gamesEl=document.getElementById('games');
 for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('input',e=>{if(rv&&e.target.classList.contains('rng')){rv.k=+e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(!rv||!menu.hidden||!ov.hidden)return;const n=rv.P.length-1,k={ArrowLeft:rv.k-1,ArrowRight:rv.k+1,Home:0,End:n}[e.key];if(k===undefined)return;e.preventDefault();rv.k=Math.max(0,Math.min(n,k));render()});
-function showGames(){const gs=getGames();
- document.getElementById('glist').innerHTML=gs.length?gs.map(g=>`<button class="tg" data-g="${g.id}"><span>${gTitle(g)}<small>${new Date(g.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})} · ${Math.ceil(g.log.length/2)} move${Math.ceil(g.log.length/2)===1?'':'s'}</small></span></button>`).join(''):'<p class="lbl">No finished games yet.</p>';
- home.hidden=true;sets.hidden=true;gamesEl.hidden=false;menu.hidden=false}
+const finCache=new Map();
+function finalBoard(g){if(Array.isArray(g.fin)&&g.fin.length===64)return g.fin;const k=g.id+':'+g.log.length;if(finCache.has(k))return finCache.get(k);
+ let T=make(g.start.b,g.start.t);for(const[f,t,pr]of g.log){const m=legal(T,f).find(x=>x.to===t);if(!m)break;T=apply(T,{...m,promo:pr||undefined},false)}
+ finCache.set(k,T.b);return T.b}
+function card(g){const n=Math.ceil(g.log.length/2),b=finalBoard(g),title=g.res.over?gTitle(g):gTitle(g).replace('Unfinished · ','');
+ const pcs=b.map((p,i)=>p?`<span class="pc ${p[0]}" style="grid-area:${(i>>3)+1}/${(i&7)+1}">${G[p[1]]}</span>`:'').join('');
+ return`<div class="gc"><button class="gopen" data-g="${g.id}"><div class="thumb" aria-hidden="true">${pcs}</div><b>${title}</b><small>${new Date(g.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})} · ${n} move${n===1?'':'s'}</small></button><button class="gx" data-x="${g.id}" aria-label="Remove saved game"><span>×</span></button></div>`}
+function removeGame(id){const gs=getGames(),i=gs.findIndex(g=>g.id===id);if(i<0)return;const[g]=gs.splice(i,1);putGames(gs);showGames();
+ toast('Saved game removed',()=>{const a=getGames();if(!a.some(x=>x.id===g.id)){a.splice(Math.min(i,a.length),0,g);putGames(a)}if(!gamesEl.hidden)showGames()})}
+function showGames(){const gs=getGames(),open=gs.filter(g=>!g.res.over),done=gs.filter(g=>g.res.over),sec=(h,l)=>l.length?`<h3 class="gsec">${h}</h3><div class="ggrid">${l.map(card).join('')}</div>`:'';
+ document.getElementById('glist').innerHTML=gs.length?sec('In progress',open)+sec('Finished',done):'<p class="lbl">No saved games yet.</p>';
+ menu.classList.add('lst');home.hidden=true;sets.hidden=true;gamesEl.hidden=false;menu.hidden=false;menu.scrollTop=0}
 function showMenu(){const inGame=log.length>0||custom();
  home.querySelector('[data-m=cont]').hidden=!inGame||mode==='setup';
  home.querySelector('[data-m=restart]').hidden=!custom();
  home.querySelector('[data-m=new]').classList.toggle('hot',!inGame);
  home.querySelector('[data-m=cont]').textContent=st.over?'Back to board':'Continue game';
  home.querySelector('[data-m=games]').hidden=!getGames().length;
- home.hidden=false;sets.hidden=true;gamesEl.hidden=true;menu.hidden=false}
+ menu.classList.remove('lst');home.hidden=false;sets.hidden=true;gamesEl.hidden=true;menu.hidden=false}
 function renderSets(){
  document.getElementById('tgs').innerHTML=SETS.map(([k,l,d])=>`<button class="tg" data-k="${k}" aria-pressed="${cfg[k]}"><span>${l}<small>${d}</small></span><i></i></button>`).join('');
  document.getElementById('sw').innerHTML=BOARDS.map(([k,l,a,b])=>`<button data-bt="${k}" class="${cfg.board===k?'act':''}" style="background:conic-gradient(${a} 0 25%,${b} 0 50%,${a} 0 75%,${b} 0) 0 0/50% 50%">${l}</button>`).join('')}
 menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.m;
  if(b.dataset.k){cfg[b.dataset.k]=!cfg[b.dataset.k];saveCfg();applyCfg();renderSets();return render()}
  if(b.dataset.g)return openReview(b.dataset.g);
+ if(b.dataset.x)return removeGame(b.dataset.x);
  if(b.dataset.bt){cfg.board=b.dataset.bt;saveCfg();applyCfg();renderSets();return}
  if(m==='cont'){menu.hidden=true;render()}
  if(m==='new'){go(STD,'w');menu.hidden=true}
