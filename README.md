@@ -19,7 +19,9 @@ device, up to 200 games. **Menu → Past games** lists them; open one to step th
 it move by move, with the evaluation bar and best-move arrow, or explore from any
 position.
 
-To keep an unfinished game, use **Options → Save game**. It shows in Past games as
+An unfinished game is saved automatically when you leave it (New game, Restart
+position, Play from Explorer, or Resume of another game). You can also save at any
+time with **Options → Save game**. It shows in Past games as
 "Unfinished" with a **Resume** button; saving again, or finishing it later, updates
 the same entry.
 

@@ -155,6 +155,7 @@ body.solo #board .pc.b{transform:none}
 #ov{position:fixed;inset:0;background:rgba(10,6,4,.6);display:grid;place-items:center;z-index:9}
 #box{background:#2d1e15;border:1px solid #6b4630;border-radius:18px;padding:20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.6);max-width:calc(100vw - 32px)}
 #box.flip{transform:rotate(180deg)}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10;max-width:calc(100vw - 48px);padding:12px 18px;border-radius:14px;background:#2d1e15;border:1px solid #6b4630;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:15px;font-weight:600;text-align:center;pointer-events:none}
 #box h2{margin:0 0 14px;font-size:20px}
 #box p{margin:-6px 0 14px;color:var(--mut)}
 .opts{display:flex;flex-direction:column;gap:8px;width:min(260px,calc(100vw - 72px))}
@@ -167,6 +168,7 @@ body.solo #board .pc.b{transform:none}
 .pick .pc{font-size:48px}
 </style>
 <div id="ov" hidden><div id="box"></div></div>
+<div id="toast" role="status" hidden></div>
 
 <script>
 {
@@ -256,8 +258,15 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let gid=newId(),rv=null;
 function getGames(){try{const g=JSON.parse(localStorage.getItem(KEY+'games')||'[]');return Array.isArray(g)?g:[]}catch(e){return[]}}
 function putGames(g){try{localStorage.setItem(KEY+'games',JSON.stringify(g))}catch(e){}}
-function saveGame(){const gs=getGames().filter(g=>g.id!==gid);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),res:{over:null}});putGames(gs.slice(0,200))}
-function resume(g){go(g.start.b,g.start.t);gid=g.id;
+function saveGame(){let gs=getGames();if(gs.some(g=>g.id===gid&&g.res.over))gid=newId();gs=gs.filter(g=>g.id!==gid);gs.unshift({id:gid,at:Date.now(),start,log:log.slice(),res:{over:null}});putGames(gs.slice(0,200))}
+// Before a game in progress is replaced, keep it in Past games. Skipped when it was finished,
+// then only taken back with Undo and no new moves made: the finished record already holds it.
+function autoSave(){if(!log.length||(ended||status(S)).over)return false;const old=getGames().find(g=>g.id===gid);
+ if(old&&old.res.over&&log.every((m,i)=>old.log[i]&&old.log[i][0]===m[0]&&old.log[i][1]===m[1]))return false;
+ saveGame();return true}
+let toastT;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2600)}
+function resume(g){if(gid===g.id&&log.length){rv=null;mode='play';return render()} // already the game on the board
+ go(g.start.b,g.start.t);gid=g.id;
  for(const[f,t,pr]of g.log){const m=legal(S,f).find(x=>x.to===t);if(!m)break;hist.push(S);S=apply(S,{...m,promo:pr||undefined});log.push([f,t,pr])}
  rv=null;save();render()}
 function record(){if(!log.length||!st.over)return;const gs=getGames(),i=gs.findIndex(g=>g.id===gid),res={over:st.over,win:st.win||null,why:st.why||null};
@@ -386,7 +395,7 @@ function options(c){const o=c==='w'?'b':'w';
   if(v==='save'){saveGame();dialog(c,'<h2>Game saved</h2><p>Find it in Menu → Past games. Keep playing, or resume it from there later.</p><div class="btns"><button data-v="ok" class="hot">OK</button></div>',()=>{})}
   if(v==='setup')explore();
   if(v==='menu')showMenu()})}
-function go(b,t){gid=newId();start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
+function go(b,t){if(autoSave())toast('Unfinished game saved to Past games');gid=newId();start={b:b.slice(),t};S=make(b,t);hist=[];log=[];ended=null;sel=null;moves=[];mode='play';save();render()}
 function explore(T=S){mode='setup';sb=T.b.slice();stt=T.t;tool='mv';msel=null;msg='';sel=null;moves=[];render()}
 
 function setupClick(i){msg='';const p=sb[i],bad=q=>q[1]==='P'&&(i<8||i>55);
@@ -408,9 +417,7 @@ for(const pl of document.querySelectorAll('.pl'))pl.addEventListener('click',e=>
  if(rv&&/^r[-+09]$/.test(a)){const n=rv.P.length-1;rv.k=a==='r0'?0:a==='r9'?n:Math.max(0,Math.min(n,rv.k+(a==='r+'?1:-1)));return render()}
  if(a==='rexp'){const T=rv.P[rv.k];closeReview(false);return explore(T)}
  if(a==='rclose')return closeReview();
- if(a==='resume'){const g=rv.g,cur=ended||status(S);
-  if(!log.length||cur.over||gid===g.id)return resume(g);
-  return dialog(pl.dataset.c,'<h2>Replace the current game?</h2><p>It hasn’t been finished.</p><div class="opts"><button data-v="s" class="hot">Save it, then resume</button><button data-v="d" class="warn">Discard it</button><button data-v="x" class="ghost">Cancel</button></div>',v=>{if(v==='s'){saveGame();resume(g)}if(v==='d')resume(g)})}
+ if(a==='resume')return resume(rv.g);
  if(a==='rdel')return dialog(pl.dataset.c,'<h2>Delete this game?</h2><div class="btns"><button data-v="n">Keep</button><button data-v="y" class="hot">Delete</button></div>',v=>{if(v==='y'){putGames(getGames().filter(g=>g.id!==rv.g.id));closeReview()}});
  if(a==='undo'){if(ended)ended=null;else if(hist.length){S=hist.pop();log.pop()}else return;sel=null;moves=[];save();render()}
  if(a==='opts')options(pl.dataset.c);
